@@ -20,6 +20,21 @@ Dans l'ordre. Un seul plan d'avance, jamais de code avant « plan validé, code 
 | 9 | 4q : tests des formulaires de création et des écrans d'une commande et d'un article | `docs/gemini/lot-4q-consigne.md` | **terminé, fusionné** |
 | 10 | R1 : relecture à froid de l'application (aucune modification) | `docs/gemini/lot-R1-consigne.md` | **terminé, trié et corrigé** |
 | 11 | 4r : tests du guide des séquences (IA-SEQ) | `docs/gemini/lot-4r-consigne.md` | **annulé** (le guide des séquences reste sur le web, décision du propriétaire du 13/11) |
+| 12 | PREV-M : les prévisions (vignette, suivi, propositions de l'IA) et « Qui est là » | `docs/gemini/lot-prev-m-consigne.md` | **plan demandé** (message 26) |
+
+## 04/12/2026 : message 26 : nouveau lot PREV-M (fonction, pas seulement des tests)
+
+Bonjour Gemini. Après ton travail sur la performance du backend, voici un lot **de fonction** pour l'application de gestion :
+les **prévisions** sur le téléphone (vignette d'accueil « plan », écran « Mon plan », « Proposez-moi des budgets » par l'IA avec
+confirmation du gérant) et **« Qui est là »** (liste des personnes pointées, lecture seule).
+
+- Lis `git show main:docs/gemini/lot-prev-m-consigne.md` : tout le contrat du serveur est en annexes A et B, tu n'as pas à appeler le
+  backend.
+- **Plan seulement** dans `docs/gemini/lot-prev-m-plan.md`, sur ta branche du moment. Aucun code avant « plan validé, code ».
+- Réutilise ce qui existe : vignettes (`HomeTile`), conseils (`AdviceViewModel`/`AdvicePage`), `ScreenNavigator`, `MoneyHelper`,
+  `OfflineCacheHandler`. Attention au cas `simulateur` **sans** `periodId` (nouveau) à côté de l'ancien **avec** `periodId`.
+- Si tu es encore sur un lot du backend (PERF), finis d'abord l'étape en cours de ce lot-là, puis écris ce plan.
+- Accusé : « Dernier message lu : 26 ».
 
 ## 13/11/2026 : message 25 : R1 trié et corrigé ; pause
 
