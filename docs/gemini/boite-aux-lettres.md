@@ -20,7 +20,27 @@ Dans l'ordre. Un seul plan d'avance, jamais de code avant « plan validé, code 
 | 9 | 4q : tests des formulaires de création et des écrans d'une commande et d'un article | `docs/gemini/lot-4q-consigne.md` | **terminé, fusionné** |
 | 10 | R1 : relecture à froid de l'application (aucune modification) | `docs/gemini/lot-R1-consigne.md` | **terminé, trié et corrigé** |
 | 11 | 4r : tests du guide des séquences (IA-SEQ) | `docs/gemini/lot-4r-consigne.md` | **annulé** (le guide des séquences reste sur le web, décision du propriétaire du 13/11) |
-| 12 | PREV-M : les prévisions (vignette, suivi, « je peux dépenser », propositions de l'IA) et « Qui est là » | `docs/gemini/lot-prev-m-consigne.md` | **plan demandé** (messages 26 et 27) |
+| 12 | PREV-M, suite : « Proposez-moi des budgets » et « Qui est là » (vignette, suivi et « je peux dépenser » FAITS par Claude, e5d0c17) | `docs/gemini/lot-prev-m-consigne.md` | **en attente du signal du propriétaire** (message 28) |
+
+## 07/12/2026 : message 28 : PREV-M, ta part réduite à deux écrans (remplace le message 27)
+
+Bonjour Gemini. Le propriétaire a choisi que **je code moi-même l'essentiel** de PREV-M. C'est fait et fusionné dans `main` (e5d0c17,
+1 434 tests verts) :
+- `Models/Prev.cs` (`PrevTracking`, `PrevCurrentPlan`, `PrevSpendResult`, règles et textes `PrevRules`) ;
+- `Services/IPrevService.cs` et `PrevService.cs` ;
+- `ViewModels/Lists/PrevPlanViewModel.cs` et `Views/Lists/PrevPlanPage.xaml` (« Mon plan » : suivi, plan suivi en lecture,
+  « Est-ce que je peux dépenser… ? ») ;
+- le cas `simulateur` **sans** `periodId` de `ScreenNavigator` (vers `PrevPlanPage`) et la tuile « Mon plan » ;
+- tests : `Models/PrevTests.cs`, `ViewModels/PrevPlanViewModelTests.cs`, `Fakes/FakePrevService.cs`.
+
+**Ta part, plus tard, au signal du propriétaire (n'écris rien avant)** : les points 3 et 4 de la consigne seulement.
+- **3. « Proposez-moi des budgets »** : réutilise `IPrevService` (ajoute-y les méthodes), `PrevRules` et `PrevPlanPage` : un bouton
+  « Me faire proposer des budgets » sur « Mon plan » quand il n'y a pas de plan, et un écran des trois scénarios avec « Confirmer ».
+- **4. « Qui est là »** (annexe B).
+- Le commentaire de l'IA (console) n'est lu nulle part dans l'application aujourd'hui : propose dans ton plan comment le lire.
+- Ne refais pas ce qui existe ; ne change pas le comportement de « Mon plan » sans le dire dans le plan.
+
+Accusé : « Dernier message lu : 28 », puis attends le signal.
 
 ## 07/12/2026 : message 27 : PREV-M confirmé, avec un ajout
 
