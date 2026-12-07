@@ -92,6 +92,11 @@ namespace Easymakemoney.Utilities
                     await shell.GoToAsync(nameof(PeriodSimulationPage), query);
                     return true;
 
+                case "simulateur":
+                    // Vignette « plan » (PREV-4) : sans periodId, le suivi du plan validé (lot PREV-M).
+                    await shell.GoToAsync(nameof(PrevPlanPage));
+                    return true;
+
                 default:
                     return false;
             }

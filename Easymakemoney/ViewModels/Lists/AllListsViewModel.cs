@@ -166,6 +166,12 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
+        private async Task NavigateToPrevPlan()
+        {
+            await NavigateAsync(nameof(PrevPlanPage));
+        }
+
+        [RelayCommand]
         private async Task NavigateToFiscalYear()
         {
             await NavigateAsync(nameof(FiscalYearPage));

@@ -1,0 +1,402 @@
+using System.Globalization;
+using Easymakemoney.Utilities;
+
+namespace Easymakemoney.Models
+{
+    /// <summary>
+    /// Prévisions (lots backend PREV, contrat docs/prev-gestion.md) : suivi en direct du plan (§ 8, r2), plan suivi (§ 5)
+    /// et « Est-ce que je peux dépenser… ? » (§ 9). Montants en cents entiers dans la devise du site, ratios en nombres
+    /// (1.0 = 100 %), dates AAAA-MM-JJ. Ce sont des estimations : le serveur calcule, l'application affiche tel quel.
+    /// </summary>
+    public class PrevTracking
+    {
+        public PrevPlanRef? plan { get; set; }
+        public PrevPeriodRef? period { get; set; }
+        public PrevWindow? window { get; set; }
+
+        /// <summary>Pire couleur du jour : green, orange, red ou none.</summary>
+        public string? color { get; set; }
+
+        /// <summary>NO_PLAN, NO_PERIOD ou PERIOD_NOT_IN_PLAN quand il n'y a rien à suivre ; null sinon.</summary>
+        public string? reason { get; set; }
+
+        public List<PrevTrackingLine> lines { get; set; } = new();
+        public PrevSales? sales { get; set; }
+        public PrevProfitability? profitability { get; set; }
+
+        public bool HasTracking => plan != null && string.IsNullOrEmpty(reason) && period != null;
+
+        /// <summary>Les quatre postes du plan, dans l'ordre du web ; le port et tout poste inconnu sont écartés.</summary>
+        public List<PrevTrackingLine> PlanLines() =>
+            PrevRules.Categories
+                .Select(category => lines.FirstOrDefault(line => line.category == category))
+                .Where(line => line != null)
+                .Select(line => line!)
+                .ToList();
+    }
+
+    public class PrevPlanRef
+    {
+        public int id { get; set; }
+        public int version { get; set; }
+        public string? from { get; set; }
+        public string? to { get; set; }
+    }
+
+    public class PrevPeriodRef
+    {
+        public int id { get; set; }
+        public string? periodKey { get; set; }
+        public string? name { get; set; }
+        public string? from { get; set; }
+        public string? to { get; set; }
+    }
+
+    public class PrevWindow
+    {
+        public string? from { get; set; }
+        public string? to { get; set; }
+        public int days { get; set; }
+        public int elapsedDays { get; set; }
+    }
+
+    public class PrevTrackingLine
+    {
+        public string category { get; set; } = string.Empty;
+        public string? label { get; set; }
+        public long planned { get; set; }
+        public long actual { get; set; }
+
+        /// <summary>« Il vous reste » ; négatif quand le poste est dépassé.</summary>
+        public long remaining { get; set; }
+
+        /// <summary>Réel / prévu (1.0 = 100 %) ; null quand rien n'est prévu.</summary>
+        public double? ratio { get; set; }
+
+        public string? status { get; set; }
+        public string? color { get; set; }
+
+        [JsonIgnore]
+        public string? Currency { get; set; }
+
+        public string Title => PrevRules.CategoryLabel(category);
+        public string StateText => PrevRules.ColorWord(color);
+        public string Symbol => PrevRules.ColorSymbol(color);
+        public Color StateColor => PrevRules.ColorOf(color);
+
+        public string PlannedText => $"Prévu {SiteCurrency.FormatCents(planned, null, Currency)}";
+        public string ActualText => $"Dépensé {SiteCurrency.FormatCents(actual, null, Currency)}";
+
+        public string RemainingText => ratio == null && planned == 0
+            ? "Non prévu dans le plan"
+            : remaining < 0
+                ? $"Dépassé de {SiteCurrency.FormatCents(-remaining, null, Currency)}"
+                : $"Il vous reste {SiteCurrency.FormatCents(remaining, null, Currency)}";
+
+        /// <summary>Valeur de la barre, plafonnée à 1 ; le vrai pourcentage est écrit à côté.</summary>
+        public double Progress => ratio is { } value && value > 0 ? Math.Min(1, value) : 0;
+
+        public string PercentText => ratio is { } value ? $"{Math.Round(value * 100, MidpointRounding.AwayFromZero):0} %" : string.Empty;
+    }
+
+    public class PrevSales
+    {
+        public long expected { get; set; }
+        public long actual { get; set; }
+        public long planned { get; set; }
+
+        /// <summary>(réel − attendu) / attendu ; null le premier jour.</summary>
+        public double? gap { get; set; }
+
+        public string? status { get; set; }
+        public string? color { get; set; }
+        public bool early { get; set; }
+        public string? notice { get; set; }
+    }
+
+    public class PrevProfitability
+    {
+        public long resultToDate { get; set; }
+        public long grossMarginToDate { get; set; }
+        public long fixedCostsToDate { get; set; }
+        public long projectedResult { get; set; }
+        public long projectedSales { get; set; }
+        public long? breakEvenSales { get; set; }
+        public string? status { get; set; }
+        public string? color { get; set; }
+        public bool early { get; set; }
+    }
+
+    /// <summary>Plan suivi (GET gestion/prev/plans/current). validatedBy (un courriel) n'est jamais lu ni affiché.</summary>
+    public class PrevCurrentPlan
+    {
+        public int id { get; set; }
+        public int version { get; set; }
+        public string? from { get; set; }
+        public string? to { get; set; }
+        public PrevPending? pending { get; set; }
+        public int? tripId { get; set; }
+        public List<PrevPlanBudget> budgets { get; set; } = new();
+    }
+
+    public class PrevPending
+    {
+        public string? from { get; set; }
+        public string? to { get; set; }
+    }
+
+    public class PrevPlanBudget
+    {
+        public int periodId { get; set; }
+        public string? periodKey { get; set; }
+        public string? from { get; set; }
+        public string? to { get; set; }
+
+        /// <summary>current = période en cours (réel déjà engagé + plan) ; plan = budgets du plan seuls.</summary>
+        public string? mode { get; set; }
+
+        public Dictionary<string, long> planned { get; set; } = new();
+
+        [JsonIgnore]
+        public string? Currency { get; set; }
+
+        public string DatesText => PrevRules.Range(from, to);
+        public bool IsCurrent => mode == "current";
+
+        public string LinesText => string.Join(" · ", PrevRules.Categories
+            .Where(category => planned.TryGetValue(category, out var value) && value > 0)
+            .Select(category => $"{PrevRules.CategoryLabel(category)} {SiteCurrency.FormatCents(planned[category], null, Currency)}"))
+            is { Length: > 0 } text ? text : "Aucune dépense prévue";
+    }
+
+    /// <summary>Réponse 202 de « Est-ce que je peux dépenser… ? » (§ 9) : le verdict est celui du serveur, jamais déduit.</summary>
+    public class PrevSpendResult
+    {
+        public string? notice { get; set; }
+        public PrevSpendRequest? spend { get; set; }
+        public PrevPlanRef? plan { get; set; }
+        public PrevPeriodRef? period { get; set; }
+        public PrevSpendBudget? budget { get; set; }
+        public long beyondPlan { get; set; }
+        public long threshold { get; set; }
+        public string? verdict { get; set; }
+        public PrevSpendFigures? before { get; set; }
+        public PrevSpendFigures? after { get; set; }
+        public List<string> caveats { get; set; } = new();
+        public int cost { get; set; }
+
+        /// <summary>within_plan, affordable, not_affordable ou unknown ; toute autre valeur devient unknown.</summary>
+        public string Verdict => PrevRules.Verdicts.Contains(verdict ?? string.Empty) ? verdict! : "unknown";
+    }
+
+    public class PrevSpendRequest
+    {
+        public long amount { get; set; }
+        public string? category { get; set; }
+        public string? date { get; set; }
+    }
+
+    public class PrevSpendBudget
+    {
+        public long planned { get; set; }
+        public long actual { get; set; }
+        public long remaining { get; set; }
+        public long plan { get; set; }
+    }
+
+    public class PrevSpendFigures
+    {
+        public long? treasuryLowest { get; set; }
+        public long? treasuryEnd { get; set; }
+        public long? result { get; set; }
+        public long? sales { get; set; }
+        public long? breakEven { get; set; }
+    }
+
+    /// <summary>Une ligne « avant → après » du résultat d'une dépense.</summary>
+    public class PrevSpendRow
+    {
+        public string Label { get; set; } = string.Empty;
+        public string BeforeText { get; set; } = string.Empty;
+        public string AfterText { get; set; } = string.Empty;
+    }
+
+    /// <summary>Textes, couleurs et contrôles des prévisions ; un code inconnu donne un texte neutre, jamais un plantage.</summary>
+    public static class PrevRules
+    {
+        public static readonly IReadOnlyList<string> Categories = new[] { "purchases", "trip", "advertising", "other" };
+
+        /// <summary>Postes acceptés par « Est-ce que je peux dépenser… ? », dans l'ordre du web.</summary>
+        public static readonly IReadOnlyList<string> SpendCategories = new[] { "purchases", "advertising", "trip", "other" };
+
+        public static readonly IReadOnlyList<string> Verdicts = new[] { "within_plan", "affordable", "not_affordable", "unknown" };
+
+        public const string EstimatesText = "Estimations : calculées par le serveur à partir de vos chiffres et du plan validé.";
+
+        public static string CategoryLabel(string? category) => category switch
+        {
+            "purchases" => "Achats de stock",
+            "trip" => "Voyage d'achat",
+            "advertising" => "Publicité",
+            "other" => "Autres dépenses",
+            _ => "Autre poste",
+        };
+
+        public static string ColorWord(string? color) => color switch
+        {
+            "green" => "Dans le plan",
+            "orange" => "À surveiller",
+            "red" => "Dépassé",
+            _ => "Non suivi",
+        };
+
+        /// <summary>Jamais la couleur seule : un symbole l'accompagne toujours.</summary>
+        public static string ColorSymbol(string? color) => color switch
+        {
+            "green" => "✓",
+            "orange" => "!",
+            "red" => "✕",
+            _ => "–",
+        };
+
+        public static Color ColorOf(string? color) => color switch
+        {
+            "green" => Color.FromArgb("#15803D"),
+            "orange" => Color.FromArgb("#B45309"),
+            "red" => Color.FromArgb("#B91C1C"),
+            _ => Color.FromArgb("#6B7280"),
+        };
+
+        public static string ReasonText(string? reason) => reason switch
+        {
+            "NO_PLAN" => "Aucun plan validé pour l'instant. Préparez-le dans la gestion web (Prévisions), puis suivez-le ici au jour le jour.",
+            "NO_PERIOD" => "Aucune période en cours : créez la période du moment pour suivre le plan.",
+            "PERIOD_NOT_IN_PLAN" => "La période en cours n'est pas couverte par le plan validé.",
+            _ => "Rien à suivre pour l'instant.",
+        };
+
+        public static string SalesStatusText(string? status) => status switch
+        {
+            "on_track" => "Ventes dans le rythme du plan",
+            "behind" => "Ventes en retard sur le plan",
+            "far_behind" => "Ventes très en retard sur le plan",
+            _ => "Ventes non suivies",
+        };
+
+        public static string ProfitabilityText(string? status) => status switch
+        {
+            "profitable" => "Au-dessus du point mort : rentable à ce rythme",
+            "below_break_even" => "Sous le point mort : pas encore rentable à ce rythme",
+            _ => "Rentabilité non calculable",
+        };
+
+        public static string VerdictText(string verdict) => verdict switch
+        {
+            "within_plan" => "Oui : cette dépense tient dans le budget du plan.",
+            "affordable" => "Possible : elle dépasse le budget du plan, mais votre trésorerie le supporte.",
+            "not_affordable" => "Déconseillé : votre trésorerie ne le supporterait pas.",
+            _ => "Impossible de conclure avec les chiffres disponibles.",
+        };
+
+        public static string VerdictSymbol(string verdict) => verdict switch
+        {
+            "within_plan" or "affordable" => "✓",
+            "not_affordable" => "✕",
+            _ => "!",
+        };
+
+        public static Color VerdictColor(string verdict) => verdict switch
+        {
+            "within_plan" or "affordable" => ColorOf("green"),
+            "not_affordable" => ColorOf("red"),
+            _ => ColorOf("orange"),
+        };
+
+        public static string CaveatText(string? code) => code switch
+        {
+            "ESTIMATES" => "Ce sont des estimations.",
+            "NO_MARGIN_HISTORY" => "Pas encore d'historique de marge : une marge de départ est utilisée.",
+            "ADS_EFFECT_ASSUMED_ZERO" => "L'effet de la publicité sur les ventes n'est pas compté.",
+            "SHORT_HISTORY" => "Historique de ventes court : les chiffres sont moins sûrs.",
+            "NO_CASH_BALANCE" => "Aucun solde de trésorerie saisi : la trésorerie n'est pas calculée.",
+            "CASH_BALANCE_DATED" => "Le dernier solde de trésorerie saisi est ancien.",
+            "LAST_YEAR_MISSING_USED_PACE" => "Pas de chiffres de l'an dernier : le rythme actuel est utilisé.",
+            "STOCK_RUNS_OUT" => "Le stock risque de manquer avant la fin.",
+            "BUDGET_NOT_FROM_PLAN" => "Le budget de cette période n'a pas été écrit par le plan.",
+            "EARLY_IN_PERIOD" => "Début de période : les ventes et la rentabilité ne sont pas encore significatives.",
+            _ => "Remarque du serveur sur ce calcul.",
+        };
+
+        /// <summary>« 01/12 au 31/12 » à partir de dates AAAA-MM-JJ ; une date illisible est écrite telle quelle.</summary>
+        public static string Range(string? from, string? to) => $"{Day(from)} au {Day(to)}";
+
+        public static string Day(string? iso) =>
+            DateTime.TryParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                : iso ?? "?";
+
+        /// <summary>
+        /// Corps de POST gestion/prev/depense et contrôles avant l'envoi : montant strictement positif, poste connu, date entre
+        /// aujourd'hui et la fin du plan. Les problèmes sont rangés sous les noms du serveur (amount, category, date).
+        /// </summary>
+        public static (Dictionary<string, object>? Body, Dictionary<string, string> Problems) SpendBody(
+            long? amountCents, string? category, DateTime date, DateTime today, string? planTo)
+        {
+            var problems = new Dictionary<string, string>();
+            if (amountCents is not { } amount)
+                problems["amount"] = "Indiquez un montant.";
+            else if (amount <= 0)
+                problems["amount"] = "Le montant doit être supérieur à zéro.";
+
+            if (category == null || !SpendCategories.Contains(category))
+                problems["category"] = "Choisissez un poste.";
+
+            var end = DateTime.TryParseExact(planTo, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+                ? parsed
+                : (DateTime?)null;
+            if (date.Date < today.Date)
+                problems["date"] = "La date ne peut pas être passée.";
+            else if (end is { } last && date.Date > last)
+                problems["date"] = $"La date doit être au plus tard le {last:dd/MM/yyyy}, fin du plan.";
+
+            if (problems.Count > 0)
+                return (null, problems);
+
+            return (new Dictionary<string, object>
+            {
+                ["amount"] = amountCents!.Value,
+                ["category"] = category!,
+                ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["locale"] = "fr",
+            }, problems);
+        }
+
+        /// <summary>Lignes « avant → après » ; une valeur nulle s'écrit « non calculable ».</summary>
+        public static List<PrevSpendRow> SpendRows(PrevSpendResult result, string? currency)
+        {
+            string Money(long? cents) => cents is { } value ? SiteCurrency.FormatCents(value, null, currency) : "non calculable";
+            var before = result.before ?? new PrevSpendFigures();
+            var after = result.after ?? new PrevSpendFigures();
+            return new List<PrevSpendRow>
+            {
+                new() { Label = "Trésorerie la plus basse", BeforeText = Money(before.treasuryLowest), AfterText = Money(after.treasuryLowest) },
+                new() { Label = "Trésorerie de fin", BeforeText = Money(before.treasuryEnd), AfterText = Money(after.treasuryEnd) },
+                new() { Label = "Résultat", BeforeText = Money(before.result), AfterText = Money(after.result) },
+                new() { Label = "Ventes", BeforeText = Money(before.sales), AfterText = Money(after.sales) },
+                new() { Label = "Point mort", BeforeText = Money(before.breakEven), AfterText = Money(after.breakEven) },
+            };
+        }
+
+        /// <summary>Message pour un refus du serveur ; null quand l'erreur doit suivre le circuit habituel.</summary>
+        public static string? RefusalText(string? code) => code switch
+        {
+            "NO_PLAN" => "Aucun plan validé : la question se pose une fois le plan validé dans la gestion web.",
+            "PLAN_OUTDATED" => "Le plan a changé entre-temps : l'écran a été relu, reposez la question.",
+            "AI_NOT_INCLUDED" => "L'IA n'est pas comprise dans votre formule.",
+            "AI_CREDITS_EXHAUSTED" => "Vos unités d'IA du mois sont épuisées.",
+            "AI_DAILY_LIMIT" => "Limite du jour atteinte pour l'IA : réessayez demain.",
+            "TOO_MANY_REQUESTS" => "Trop de demandes en peu de temps : réessayez dans un instant.",
+            _ => null,
+        };
+    }
+}
