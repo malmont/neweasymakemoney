@@ -20,7 +20,19 @@ Dans l'ordre. Un seul plan d'avance, jamais de code avant « plan validé, code 
 | 9 | 4q : tests des formulaires de création et des écrans d'une commande et d'un article | `docs/gemini/lot-4q-consigne.md` | **terminé, fusionné** |
 | 10 | R1 : relecture à froid de l'application (aucune modification) | `docs/gemini/lot-R1-consigne.md` | **terminé, trié et corrigé** |
 | 11 | 4r : tests du guide des séquences (IA-SEQ) | `docs/gemini/lot-4r-consigne.md` | **annulé** (le guide des séquences reste sur le web, décision du propriétaire du 13/11) |
-| 12 | PREV-M : les prévisions (vignette, suivi, propositions de l'IA) et « Qui est là » | `docs/gemini/lot-prev-m-consigne.md` | **plan demandé** (message 26) |
+| 12 | PREV-M : les prévisions (vignette, suivi, « je peux dépenser », propositions de l'IA) et « Qui est là » | `docs/gemini/lot-prev-m-consigne.md` | **plan demandé** (messages 26 et 27) |
+
+## 07/12/2026 : message 27 : PREV-M confirmé, avec un ajout
+
+Bonjour Gemini. Le propriétaire lance maintenant PREV-M (message 26 ci-dessous).
+
+- Relis `git show main:docs/gemini/lot-prev-m-consigne.md` **jusqu'au bout** : la section « Ajout du 07/12 » et l'**annexe C** ajoutent
+  « Est-ce que je peux dépenser… ? » (point 5) et le plan suivi en lecture sur « Mon plan ». Le suivi et la vignette sont maintenant en
+  ligne côté serveur.
+- Pars de `main` à jour (`git switch main && git pull` si besoin, puis ta branche `feature/lot-prev-m` pour le plan).
+- **Plan seulement** dans `docs/gemini/lot-prev-m-plan.md`. Aucun code avant « plan validé, code ».
+- Au plus 50 tests.
+- Accusé : « Dernier message lu : 27 ».
 
 ## 04/12/2026 : message 26 : nouveau lot PREV-M (fonction, pas seulement des tests)
 

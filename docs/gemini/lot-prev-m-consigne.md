@@ -148,3 +148,57 @@ en ce moment ».
 pas de cache de cette liste. Une présence d'hier n'a aucun sens : on affiche « hors connexion ».
 
 **Jamais sur le téléphone** : les coordonnées, les taux, le brut, les motifs des corrections, les codes de pointage.
+
+## Ajout du 07/12/2026 (message 27) : périmètre confirmé par le propriétaire, et « Est-ce que je peux dépenser… ? »
+
+**Ce qui a changé côté serveur depuis le 04/12**
+- PREV-4 (le suivi) et la vignette « plan » sont **en ligne** depuis le 06/12 (train 313). Unités du contrat § 8 r2 : tous les
+  montants en **cents entiers** ; `lines[].ratio` = réel / prévu (`null` sans prévu). Le reste de l'annexe A est inchangé.
+- PREV-7 (« Est-ce que je peux dépenser… ? ») est **en ligne** depuis le 06/12. Il entre dans ce lot : point 5 ci-dessous et annexe C.
+
+**Périmètre sur le téléphone, décidé par le propriétaire le 07/12** : on regarde et on décide vite ; on prépare sur le web.
+1. Vignette « plan » (inchangé).
+2. « Mon plan » : le suivi en direct, plus le plan suivi en lecture (`GET /api/gestion/prev/plans/current` : version, dates, budgets
+   par période ; 404 `NO_PLAN` = pas d'erreur).
+3. « Proposez-moi des budgets » (inchangé) : c'est le seul moyen de créer un plan depuis le téléphone, puisque le formulaire complet
+   reste sur le web.
+4. « Qui est là » (inchangé).
+5. **NOUVEAU : « Est-ce que je peux dépenser… ? »** sur l'écran « Mon plan », sous le suivi (annexe C). Cas d'usage : le gérant est en
+   voyage d'achat ou devant un fournisseur.
+
+Toujours hors périmètre : le simulateur complet, « Comparer deux variantes », les repères du secteur, les préférences d'alerte, la
+notification sur le téléphone (PREV-5b, pas codée côté serveur).
+
+Tests : au plus **50** (au lieu de 40) pour couvrir le point 5.
+
+## Annexe C : « Est-ce que je peux dépenser… ? » (source : `docs/prev-gestion.md` § 9 du backend, exemple § 9.1)
+
+`POST /api/gestion/prev/depense` corps `{ amount, category, date, locale? }` → **202**.
+- `amount` : cents entiers, strictement positif. `category` : `purchases | advertising | trip | other` (rien d'autre).
+  `date` : de **aujourd'hui** (jour du magasin) à la **fin du plan suivi** ; hors de cette plage, refuser avant l'envoi.
+- Coût : **1 unité d'IA**, à écrire sur le bouton (« Vérifier (1 unité d'IA) »).
+- Exemple de réponse (§ 9.1) :
+
+```json
+{ "notice": "ESTIMATES", "spend": { "amount": 25000, "category": "other", "date": "2026-12-08" },
+  "plan": { "version": 1, "from": "2026-12-03", "to": "2027-02-21" }, "period": { "id": 1, "name": "Hiver 2026-2027" },
+  "budget": { "planned": 10000, "actual": 0, "remaining": 10000, "plan": 10000 }, "beyondPlan": 15000, "threshold": 0,
+  "verdict": "affordable",
+  "before": { "treasuryLowest": 99945500, "treasuryEnd": 99945500, "result": -4500, "sales": 0, "breakEven": null },
+  "after":  { "treasuryLowest": 99930500, "treasuryEnd": 99930500, "result": -19500, "sales": 0, "breakEven": null },
+  "caveats": ["ESTIMATES", "NO_MARGIN_HISTORY", "ADS_EFFECT_ASSUMED_ZERO", "SHORT_HISTORY"],
+  "commentary": { "conversationId": 2, "messageId": 4, "state": "pending" }, "cost": 1,
+  "credits": { "monthly": 100, "used": 2, "remaining": 98, "resetAt": "2027-01-01T00:00:00-05:00", "base": 100, "fromForfaits": 0 } }
+```
+
+- **Le verdict affiché est TOUJOURS `verdict` du 202**, jamais déduit du texte de l'IA : `within_plan` (dans le budget),
+  `affordable` (au-delà du budget mais supportable), `not_affordable`, `unknown` ; une autre valeur = `unknown`.
+- À montrer : la période, le prévu du poste, déjà dépensé, le reste, la part au-delà du plan (`beyondPlan`), puis **avant → après**
+  (trésorerie la plus basse, trésorerie de fin, résultat, ventes, point mort ; `null` = « non calculable »), les `caveats` traduits
+  (nouveau code : `BUDGET_NOT_FROM_PLAN`), et le commentaire de l'IA lu comme pour les propositions
+  (`GET /api/gestion/console/conversations/{id}`, message `messageId`).
+- `budget` peut être `null`.
+- Refus : 404 `NO_PLAN` (une phrase, pas d'erreur) ; 409 `PLAN_OUTDATED` (le plan a changé : recharger « Mon plan ») ; 422 par champ ;
+  402 `AI_CREDITS_EXHAUSTED`, 403 `AI_NOT_INCLUDED`, 429 (`TOO_MANY_REQUESTS` avec `Retry-After`, `AI_DAILY_LIMIT`).
+- **Rôles** : fermé au directeur entré (bouton caché ; un 403 reste géré proprement).
+- **Issue incertaine** (coupure réseau après l'envoi) : aucune relance automatique ; bouton « Relancer quand même », geste voulu du gérant.
