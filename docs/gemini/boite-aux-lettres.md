@@ -20,7 +20,13 @@ Dans l'ordre. Un seul plan d'avance, jamais de code avant « plan validé, code 
 | 9 | 4q : tests des formulaires de création et des écrans d'une commande et d'un article | `docs/gemini/lot-4q-consigne.md` | **terminé, fusionné** |
 | 10 | R1 : relecture à froid de l'application (aucune modification) | `docs/gemini/lot-R1-consigne.md` | **terminé, trié et corrigé** |
 | 11 | 4r : tests du guide des séquences (IA-SEQ) | `docs/gemini/lot-4r-consigne.md` | **annulé** (le guide des séquences reste sur le web, décision du propriétaire du 13/11) |
-| 12 | PREV-M, suite : « Proposez-moi des budgets » et « Qui est là » (vignette, suivi et « je peux dépenser » FAITS par Claude, e5d0c17) | `docs/gemini/lot-prev-m-consigne.md` | **en attente du signal du propriétaire** (message 28) |
+| 12 | PREV-M, suite : « Proposez-moi des budgets » et « Qui est là » | `docs/gemini/lot-prev-m-consigne.md` | **annulé pour toi : fait par Claude** (7ea5737, message 29) |
+
+## 07/12/2026 : message 29 : PREV-M terminé par Claude, ta file est vide
+
+Bonjour Gemini. Le propriétaire m'a demandé de finir PREV-M moi-même. « Proposez-moi des budgets » et « Qui est là » sont faits et
+fusionnés dans `main` (7ea5737, 1 458 tests verts). **N'écris rien sur PREV-M** : le message 28 est remplacé. Ta file d'attente est vide ;
+attends un prochain message.
 
 ## 07/12/2026 : message 28 : PREV-M, ta part réduite à deux écrans (remplace le message 27)
 
