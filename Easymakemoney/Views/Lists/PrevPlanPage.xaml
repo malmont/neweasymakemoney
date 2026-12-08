@@ -171,7 +171,7 @@
                                 </Border>
                                 <Label Text="{Binding DateError}" IsVisible="{Binding HasDateError}" Style="{StaticResource FormError}" />
 
-                                <Button Text="Vérifier (1 unité d'IA)" Command="{Binding CheckSpendCommand}" HeightRequest="48" CornerRadius="12"
+                                <Button Text="Vérifier (1 unité d'IA)" Command="{Binding CheckSpendCommand}" IsVisible="{Binding CanCheckSpend}" HeightRequest="48" CornerRadius="12"
                                         FontFamily="InterBold" FontSize="15" BackgroundColor="{DynamicResource ThemePrimary}" TextColor="{DynamicResource ThemeOnPrimary}" />
                                 <ActivityIndicator IsRunning="{Binding IsChecking}" IsVisible="{Binding IsChecking}" />
 

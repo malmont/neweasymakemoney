@@ -317,6 +317,55 @@ public class PrevProposalsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Propose_WhileUncertain_NormalButtonDoesNothing()
+    {
+        _service.ProposeExceptions.Enqueue(ApiException.NoConnection());
+        var vm = Create();
+        await vm.ProposeCommand.ExecuteAsync(null);
+
+        Assert.False(vm.CanPropose);
+        await vm.ProposeCommand.ExecuteAsync(null);
+        Assert.Equal(1, _service.ProposeCalls);
+    }
+
+    [Fact]
+    public async Task Choose_DoubleTap_OpensOneConfirmation_AndSendsOnePlan()
+    {
+        var vm = await ProposedAsync();
+        var gate = new GateDialog();
+        var gated = new PrevProposalsViewModel(_service, gate) { GoBackAsync = () => Task.CompletedTask };
+        foreach (var scenario in vm.Scenarios)
+            gated.Scenarios.Add(scenario);
+
+        var first = gated.ChooseCommand.ExecuteAsync(gated.Scenarios[0]);
+        await ((Task)typeof(PrevProposalsViewModel).GetMethod("Choose", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(gated, new object[] { gated.Scenarios[0] })!);
+        gate.Answer.SetResult(true);
+        await first;
+
+        Assert.Equal(1, gate.ConfirmCalls);
+        Assert.Single(_service.ValidateBodies);
+    }
+
+    /// <summary>Fenêtre de confirmation qui reste ouverte jusqu'à la réponse donnée par l'essai.</summary>
+    private sealed class GateDialog : Easymakemoney.Services.Dialog.IDialogService
+    {
+        public TaskCompletionSource<bool> Answer { get; } = new();
+        public int ConfirmCalls { get; private set; }
+        public Task ShowErrorAsync(Exception exception) => Task.CompletedTask;
+        public Task ShowInfoAsync(string message, string title = "Information") => Task.CompletedTask;
+        public Task<bool> ConfirmAsync(string title, string message, string accept = "Oui", string cancel = "Non")
+        {
+            ConfirmCalls++;
+            return Answer.Task;
+        }
+        public Task<string?> PromptAsync(string title, string message, string accept = "Valider", string cancel = "Annuler",
+            string? initialValue = null, Keyboard? keyboard = null, string? placeholder = null) => Task.FromResult<string?>(null);
+        public Task<string?> ChooseAsync(string title, IReadOnlyList<string> choices, string cancel = "Annuler", string? message = null) =>
+            Task.FromResult<string?>(null);
+    }
+
+    [Fact]
     public void ButtonText_ShowsTheCost()
     {
         Assert.Equal("Proposer trois budgets (2 unités d'IA)", Create().ProposeButtonText);

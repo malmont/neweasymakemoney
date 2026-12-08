@@ -147,7 +147,16 @@ namespace Easymakemoney.ViewModels.Lists
 
         /// <summary>Une demande est partie sans réponse (coupure) : aucune relance automatique, seulement « Relancer quand même ».</summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanCheckSpend))]
         private bool _isUncertain;
+
+        /// <summary>Le bouton « Vérifier » se cache pendant une issue incertaine : seul « Relancer quand même » renvoie la même question.</summary>
+        public bool CanCheckSpend => !IsUncertain;
+
+        // Changer la dépense en fait une autre question : l'issue incertaine de la précédente ne bloque plus.
+        partial void OnSpendAmountTextChanged(string? value) => IsUncertain = false;
+        partial void OnSpendCategoryIndexChanged(int value) => IsUncertain = false;
+        partial void OnSpendDateChanged(DateTime value) => IsUncertain = false;
 
         public string UncertainText => "La réponse n'est pas arrivée. La vérification a peut-être été faite (1 unité d'IA) : relancez seulement si vous le voulez.";
 
@@ -281,7 +290,7 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
-        private Task CheckSpend() => RunSpendAsync();
+        private Task CheckSpend() => IsUncertain ? Task.CompletedTask : RunSpendAsync();
 
         /// <summary>Geste voulu du gérant après une issue incertaine ; jamais déclenché tout seul.</summary>
         [RelayCommand]

@@ -51,11 +51,13 @@ namespace Easymakemoney.ViewModels.Lists
         [NotifyPropertyChangedFor(nameof(CanPropose))]
         private bool _isClosed;
 
-        public bool CanPropose => !IsClosed;
+        /// <summary>Caché pendant une issue incertaine : seul « Relancer quand même » redemande (2 unités d'IA).</summary>
+        public bool CanPropose => !IsClosed && !IsUncertain;
 
         public string ClosedText => "« Proposez-moi des budgets » est réservé au gérant de la boutique.";
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanPropose))]
         private bool _isUncertain;
 
         public string UncertainText => "La réponse n'est pas arrivée. La demande a peut-être été faite (2 unités d'IA) : relancez seulement si vous le voulez.";
@@ -80,7 +82,7 @@ namespace Easymakemoney.ViewModels.Lists
         private PrevCommentaryRef? _commentary;
 
         [RelayCommand]
-        private Task Propose() => RunProposeAsync();
+        private Task Propose() => IsUncertain ? Task.CompletedTask : RunProposeAsync();
 
         /// <summary>Geste voulu du gérant après une issue incertaine.</summary>
         [RelayCommand]
@@ -203,12 +205,13 @@ namespace Easymakemoney.ViewModels.Lists
             if (scenario == null || IsValidating || !scenario.CanChoose)
                 return;
 
-            if (!await _dialogService.ConfirmAsync("Valider ce plan ?", PrevProposalRules.ConfirmText(scenario), "Valider le plan", "Annuler"))
-                return;
-
+            // La garde est posée avant la fenêtre : un double appui n'ouvre pas deux confirmations (ni deux plans).
             IsValidating = true;
             try
             {
+                if (!await _dialogService.ConfirmAsync("Valider ce plan ?", PrevProposalRules.ConfirmText(scenario), "Valider le plan", "Annuler"))
+                    return;
+
                 var created = await _prevService.ValidatePlanAsync(PrevProposalRules.ValidationBody(scenario.inputs!, scenario.simulation!.previewHash!));
                 var skipped = PrevProposalRules.SkippedText(created.skipped);
                 await _dialogService.ShowInfoAsync(

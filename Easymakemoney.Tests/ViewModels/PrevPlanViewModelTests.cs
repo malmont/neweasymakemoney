@@ -302,6 +302,25 @@ public class PrevPlanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckSpend_WhileUncertain_NormalButtonIsHidden_UntilTheSpendChanges()
+    {
+        var vm = await LoadedWithPlanAsync();
+        _service.SpendExceptions.Enqueue(ApiException.NoConnection());
+        FillSpend(vm);
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+
+        Assert.False(vm.CanCheckSpend);
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+        Assert.Single(_service.SpendBodies);
+
+        vm.SpendAmountText = "300";
+        Assert.False(vm.IsUncertain);
+        Assert.True(vm.CanCheckSpend);
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+        Assert.Equal(2, _service.SpendBodies.Count);
+    }
+
+    [Fact]
     public async Task CheckSpend_OtherError_FollowsTheUsualCircuit()
     {
         var vm = await LoadedWithPlanAsync();
