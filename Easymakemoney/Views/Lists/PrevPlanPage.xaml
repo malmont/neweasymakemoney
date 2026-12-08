@@ -134,6 +134,17 @@
                         </components:UiCard>
                     </VerticalStackLayout>
 
+                    <!-- Proposez-moi des budgets -->
+                    <components:UiCard Style="{StaticResource UiCard}" Padding="16">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Préparer un plan" Style="{StaticResource UiTitle}" FontSize="17" />
+                            <Label Text="Le serveur calcule trois budgets (fort, moyen, prudent) à partir de vos chiffres ; vous choisissez et vous confirmez." Style="{StaticResource UiBody}" FontSize="13" />
+                            <Button Text="Me faire proposer des budgets" Command="{Binding OpenProposalsCommand}" HeightRequest="44" CornerRadius="12"
+                                    FontFamily="InterSemiBold" FontSize="14" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                                    TextColor="{StaticResource UiTextPrimary}" />
+                        </VerticalStackLayout>
+                    </components:UiCard>
+
                     <!-- Est-ce que je peux dépenser… ? -->
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasPlan}">
                         <VerticalStackLayout Spacing="8">
@@ -225,7 +236,7 @@
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
                             <Label Text="{Binding PendingText}" Style="{StaticResource UiBody}" FontSize="12" />
-                            <Label Text="Pour changer le plan : gestion web, menu Périodes et résultats › Prévisions." Style="{StaticResource UiBody}" FontSize="12" />
+                            <Label Text="Pour régler le plan dans le détail : gestion web, menu Périodes et résultats › Prévisions." Style="{StaticResource UiBody}" FontSize="12" />
                         </VerticalStackLayout>
                     </components:UiCard>
                 </VerticalStackLayout>

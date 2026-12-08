@@ -27,6 +27,13 @@ namespace Easymakemoney.ViewModels.Lists
 
         public string EstimatesText => PrevRules.EstimatesText;
 
+        /// <summary>Ouverture d'un autre écran (point d'entrée des tests).</summary>
+        public Func<string, Task> NavigateAsync { get; set; } = route => Shell.Current?.GoToAsync(route) ?? Task.CompletedTask;
+
+        /// <summary>« Proposez-moi des budgets » : trois scénarios à choisir et confirmer (le gérant valide, jamais l'IA).</summary>
+        [RelayCommand]
+        private Task OpenProposals() => NavigateAsync("PrevProposalsPage");
+
         // --- Suivi en direct ---
 
         public ObservableCollection<PrevTrackingLine> Lines { get; } = new();

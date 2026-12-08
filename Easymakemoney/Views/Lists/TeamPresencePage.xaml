@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:TeamPresenceViewModel"
+             x:Class="Easymakemoney.Views.Lists.TeamPresencePage"
+             Style="{StaticResource UiPage}"
+             Title="Qui est là">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Qui est là" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="{Binding CountText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Presents}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:TeamPresent">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding Name}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                        <Label Text="{Binding SinceText}" IsVisible="{Binding HasSince}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding StateText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextSecondary}" VerticalOptions="Center" />
+                                </Grid>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Le pointage se fait au terminal de la caisse." Style="{StaticResource UiBody}" FontSize="12" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

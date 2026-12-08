@@ -145,6 +145,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<ITreasuryService, TreasuryService>();
 		builder.Services.AddTransient<ILoanService, LoanService>();
 		builder.Services.AddTransient<IPrevService, PrevService>();
+		builder.Services.AddTransient<ITeamPresenceService, TeamPresenceService>();
 		builder.Services.AddTransient<ISimulationService, SimulationService>();
 		builder.Services.AddTransient<ITripService, TripService>();
 		builder.Services.AddTransient<IAdviceService, AdviceService>();
@@ -257,6 +258,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<LoanDetailPage>();
 		builder.Services.AddTransient<LoanEditPage>();
 		builder.Services.AddTransient<PrevPlanPage>();
+		builder.Services.AddTransient<PrevProposalsPage>();
+		builder.Services.AddTransient<TeamPresencePage>();
 		builder.Services.AddTransient<YearStatisticsPage>();
 		builder.Services.AddTransient<RentalStatisticsPage>();
 		builder.Services.AddTransient<RentalPromotionPage>();
@@ -331,6 +334,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<LoanDetailViewModel>();
 		builder.Services.AddTransient<LoanEditViewModel>();
 		builder.Services.AddTransient<PrevPlanViewModel>();
+		builder.Services.AddTransient<PrevProposalsViewModel>();
+		builder.Services.AddTransient<TeamPresenceViewModel>();
 		builder.Services.AddTransient<YearStatisticsViewModel>();
 		builder.Services.AddTransient<RentalStatisticsViewModel>();
 		builder.Services.AddTransient<RentalPromotionViewModel>();
