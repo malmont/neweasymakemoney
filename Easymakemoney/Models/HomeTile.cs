@@ -18,9 +18,18 @@ namespace Easymakemoney.Models
         /// <summary>Forme propre à chaque vignette (liste pour le stock bas) ; un objet vide PHP peut arriver en tableau.</summary>
         public JToken? figures { get; set; }
 
+        /// <summary>Importance (lot NOTIF-VIGNETTES) : indispensable, urgent, followup ou first_steps ; absente sur un serveur plus ancien.</summary>
+        public string? severity { get; set; }
+
         public bool IsAlert => kind == "alert";
         public bool IsAdvice => kind == "advice";
-        public string KindText => IsAlert ? "Alerte" : IsAdvice ? "Conseil du guide" : "Premiers pas";
+        public bool IsIndispensable => severity == "indispensable";
+        public bool IsUrgent => severity == "urgent";
+        public string KindText => IsIndispensable ? "Important" : IsUrgent ? "Urgent" : IsAlert ? "Alerte" : IsAdvice ? "Conseil du guide" : "Premiers pas";
+
+        /// <summary>Vrai quand l'écran visé n'existe pas dans l'application : la vignette le dit au lieu de ne rien faire au toucher.</summary>
+        public bool IsWebOnly => !string.IsNullOrWhiteSpace(Screen) && !Utilities.ScreenNavigator.CanOpen(Screen, action?.@params);
+        public const string WebOnlyText = "À régler dans la gestion web";
         public string Icon => IsAdvice ? "M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" : IsAlert ?"M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" : "M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z";
 
         public string SourcesText => sources == null || sources.Count == 0

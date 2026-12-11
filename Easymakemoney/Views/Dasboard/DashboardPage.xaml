@@ -115,11 +115,19 @@
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsAlert}" Value="True">
                                                     <Setter Property="TextColor" Value="#B45309" />
                                                 </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsUrgent}" Value="True">
+                                                    <Setter Property="TextColor" Value="#B45309" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsIndispensable}" Value="True">
+                                                    <Setter Property="TextColor" Value="#B91C1C" />
+                                                </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
                                         <Label Text="{Binding title}" Style="{StaticResource UiTitle}" FontSize="16" />
                                         <Label Text="{Binding text}" Style="{StaticResource UiBody}" FontSize="14" />
                                         <Label Text="{Binding SourcesText}" IsVisible="{Binding HasSources}" Style="{StaticResource UiBody}" FontSize="12" />
+                                        <Label Text="{x:Static models:HomeTile.WebOnlyText}" IsVisible="{Binding IsWebOnly}"
+                                               FontFamily="InterSemiBold" FontSize="12" TextColor="{StaticResource UiTextMuted}" />
                                     </VerticalStackLayout>
                                     <Button Grid.Column="2" Text="✕" VerticalOptions="Start"
                                             IsVisible="{Binding dismissible}"
@@ -133,6 +141,12 @@
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
+                <Label Text="Voir toutes les alertes →" FontFamily="InterSemiBold" FontSize="13" TextColor="{DynamicResource ThemePrimary}"
+                       Margin="4,0,0,8" Padding="0,6">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenAlertsCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
 
                 <components:UiTile Command="{Binding OpenGuideCommand}" Icon="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" Title="Guide de la période" Text="Conseils chiffrés pour rendre la période rentable" />
                 <components:UiTile Command="{Binding NavigateToAllListsPageCommand}" Icon="M4 6h16M4 12h16M4 18h10" Title="Gestion" Text="Périodes, fournisseurs, notes de frais et frais de port" />

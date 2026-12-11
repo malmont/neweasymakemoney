@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:AlertsViewModel"
+             x:Class="Easymakemoney.Views.Lists.AlertsPage"
+             x:Name="Page"
+             Style="{StaticResource UiPage}"
+             Title="Alertes">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Alertes" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="{Binding CountText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Tiles}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:HomeTile">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Path=BindingContext.OpenCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <components:UiThumb Grid.Column="0" Icon="{Binding Icon}" VerticalOptions="Start" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                        <Label Text="{Binding KindText}" FontFamily="InterSemiBold" FontSize="12" TextColor="{DynamicResource ThemePrimary}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsAlert}" Value="True">
+                                                    <Setter Property="TextColor" Value="#B45309" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsUrgent}" Value="True">
+                                                    <Setter Property="TextColor" Value="#B45309" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsIndispensable}" Value="True">
+                                                    <Setter Property="TextColor" Value="#B91C1C" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Text="{Binding title}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                        <Label Text="{Binding text}" Style="{StaticResource UiBody}" FontSize="14" />
+                                        <Label Text="{Binding SourcesText}" IsVisible="{Binding HasSources}" Style="{StaticResource UiBody}" FontSize="12" />
+                                        <Label Text="{x:Static models:HomeTile.WebOnlyText}" IsVisible="{Binding IsWebOnly}"
+                                               FontFamily="InterSemiBold" FontSize="12" TextColor="{StaticResource UiTextMuted}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="✕" VerticalOptions="Start"
+                                            IsVisible="{Binding dismissible}"
+                                            Command="{Binding Path=BindingContext.DismissCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="Masquer cette alerte"
+                                            WidthRequest="36" HeightRequest="36" Padding="0" CornerRadius="18"
+                                            FontSize="14" BackgroundColor="Transparent" TextColor="{StaticResource UiTextMuted}" />
+                                </Grid>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Vos réglages de notification s'appliquent aussi aux alertes (Toutes les listes › Notifications)." Style="{StaticResource UiBody}" FontSize="12" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -260,6 +260,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<PrevPlanPage>();
 		builder.Services.AddTransient<PrevProposalsPage>();
 		builder.Services.AddTransient<TeamPresencePage>();
+		builder.Services.AddTransient<AlertsPage>();
 		builder.Services.AddTransient<YearStatisticsPage>();
 		builder.Services.AddTransient<RentalStatisticsPage>();
 		builder.Services.AddTransient<RentalPromotionPage>();
@@ -336,6 +337,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<PrevPlanViewModel>();
 		builder.Services.AddTransient<PrevProposalsViewModel>();
 		builder.Services.AddTransient<TeamPresenceViewModel>();
+		builder.Services.AddTransient<AlertsViewModel>();
 		builder.Services.AddTransient<YearStatisticsViewModel>();
 		builder.Services.AddTransient<RentalStatisticsViewModel>();
 		builder.Services.AddTransient<RentalPromotionViewModel>();

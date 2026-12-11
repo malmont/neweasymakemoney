@@ -190,7 +190,13 @@ namespace Easymakemoney.ViewModels.Dashboard
             if (tile == null)
                 return;
 
-            // Un écran pas encore présent dans cette version ne fait rien : la vignette reste informative.
+            // Un écran absent de l'application : la vignette le dit (« À régler dans la gestion web ») et le toucher l'explique.
+            if (tile.IsWebOnly)
+            {
+                await Easymakemoney.Utilities.AppDialogs.InfoAsync(tile.title ?? "Alerte", AlertsViewModel.WebOnlyMessage);
+                return;
+            }
+
             await Utilities.ScreenNavigator.OpenAsync(tile.Screen, tile.action?.@params, tile.figures, tile.title, tile.text, tile: tile);
         }
 
@@ -199,6 +205,13 @@ namespace Easymakemoney.ViewModels.Dashboard
         {
             if (Shell.Current is { } shell)
                 await shell.GoToAsync(nameof(ManagementReadinessPage));
+        }
+
+        [RelayCommand]
+        private async Task OpenAlerts()
+        {
+            if (Shell.Current is { } shell)
+                await shell.GoToAsync(nameof(AlertsPage));
         }
 
         [RelayCommand]

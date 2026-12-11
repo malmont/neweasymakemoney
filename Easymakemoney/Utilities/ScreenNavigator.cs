@@ -8,6 +8,26 @@ namespace Easymakemoney.Utilities
     /// </summary>
     public static class ScreenNavigator
     {
+        /// <summary>
+        /// Vrai si <see cref="OpenAsync"/> sait ouvrir ce code avec ces paramètres (mêmes conditions que le switch) ; sinon la vignette
+        /// renvoie à la gestion web. À tenir à jour avec le switch : un essai vérifie les codes connus.
+        /// </summary>
+        public static bool CanOpen(string? screen, JToken? parameters)
+        {
+            var values = parameters as JObject;
+            int Int(string name) => values?.Value<int?>(name) ?? 0;
+            return screen switch
+            {
+                "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
+                    or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers" => true,
+                "periode.budget" => Int("periodId") > 0,
+                "pertes.constat" => Int("id") > 0,
+                "voyages.suivi" => Int("tripId") > 0,
+                "documents.review" => Int("documentId") > 0,
+                _ => false,
+            };
+        }
+
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
         {
@@ -90,6 +110,18 @@ namespace Easymakemoney.Utilities
                         query["ProductIds"] = promotion["productIds"] is JArray ids ? ids.Values<int>().ToList() : new List<int>();
                     }
                     await shell.GoToAsync(nameof(PeriodSimulationPage), query);
+                    return true;
+
+                case "groupe.transferts":
+                    await shell.GoToAsync(nameof(GroupTransfersPage));
+                    return true;
+
+                case "pertes.boitiers":
+                    await shell.GoToAsync(nameof(LossHardwarePage));
+                    return true;
+
+                case "documents.review" when Int("documentId") > 0:
+                    await shell.GoToAsync($"{nameof(InvoiceReviewPage)}?DocumentId={Int("documentId")}");
                     return true;
 
                 case "simulateur":
