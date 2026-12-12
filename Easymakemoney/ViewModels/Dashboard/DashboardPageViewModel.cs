@@ -84,6 +84,8 @@ namespace Easymakemoney.ViewModels.Dashboard
             "statistiques" => "StatistiquesPage?Range=today",
             "tresorerie" => "TreasuryPage",
             "assistance" => "SupportTicketListPage",
+            // Même écran que la vignette commandes.a_expedier (ScreenNavigator).
+            "commandes.a_expedier" => nameof(OrdersToShipPage),
             _ => null,
         };
 

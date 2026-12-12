@@ -108,7 +108,7 @@ public class DaySummaryTests : IDisposable
     [InlineData("statistiques", "StatistiquesPage?Range=today")]
     [InlineData("tresorerie", "TreasuryPage")]
     [InlineData("assistance", "SupportTicketListPage")]
-    [InlineData("commandes.a_expedier", null)]
+    [InlineData("commandes.a_expedier", "OrdersToShipPage")]
     [InlineData("stock.low", null)]
     [InlineData(null, null)]
     public void Routes(string? screen, string? route)
@@ -139,7 +139,22 @@ public class DaySummaryTests : IDisposable
         await vm.OpenDayCommand.ExecuteAsync("cash");
 
         Assert.True(vm.HasDay);
-        Assert.Equal(new[] { "StatistiquesPage?Range=today", "TreasuryPage" }, opened);
+        Assert.Equal(new[] { "StatistiquesPage?Range=today", "OrdersToShipPage", "TreasuryPage" }, opened);
+    }
+
+    [Fact]
+    public async Task Dashboard_ToShip_OpensTheOrdersToShipScreen()
+    {
+        var service = new ManagementModuleTests.FakeManagementModuleService { Day = Parse(), Readiness = new SiteReadiness() };
+        var opened = new List<string>();
+        var vm = new DashboardPageViewModel(new NoTiles(), service) { NavigateAsync = route => { opened.Add(route); return Task.CompletedTask; } };
+
+        await vm.LoadTilesAsync();
+        await vm.OpenDayCommand.ExecuteAsync("toShip");
+
+        // Le code de « Ma journée » est celui de la vignette : les deux ouvrent le même écran.
+        Assert.Equal(new[] { "OrdersToShipPage" }, opened);
+        Assert.True(ScreenNavigator.CanOpen("commandes.a_expedier", null));
     }
 
     [Fact]
