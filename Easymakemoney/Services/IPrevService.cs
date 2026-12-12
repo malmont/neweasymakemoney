@@ -9,8 +9,11 @@ namespace Easymakemoney.Services
         /// <summary>« Est-ce que je peux dépenser… ? » (§ 9) : 1 unité d'IA ; rend le 202 tel quel.</summary>
         Task<PrevSpendResult> CheckSpendAsync(IReadOnlyDictionary<string, object> body);
 
-        /// <summary>« Proposez-moi des budgets » (§ 7) : 2 unités d'IA ; trois scénarios tout de suite, le commentaire arrive ensuite.</summary>
-        Task<PrevProposalResponse> ProposeAsync();
+        /// <summary>
+        /// « Proposez-moi des budgets » (§ 7) : 2 unités d'IA ; trois scénarios tout de suite, le commentaire arrive ensuite.
+        /// Les entrées du raccourci « Préparer une période » (début, mois, méthode des ventes) partent quand il y en a.
+        /// </summary>
+        Task<PrevProposalResponse> ProposeAsync(PrevProposalInputs? inputs = null);
 
         /// <summary>Valide un plan (§ 5) : entrées du scénario + previewHash ; 409 PREVIEW_CHANGED porte la simulation à jour.</summary>
         Task<PrevPlanCreated> ValidatePlanAsync(Newtonsoft.Json.Linq.JObject body);

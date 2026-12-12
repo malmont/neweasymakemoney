@@ -199,20 +199,4 @@ public class FixedCostsTests : IDisposable
         var without = new PeriodSimulation().Rows().Select(r => r.Label);
         Assert.DoesNotContain("Résultat après frais fixes", without);
     }
-
-    [Fact]
-    public void Preparation_AddsAfterFixedRowsOnlyWhenThereAreFixedCosts()
-    {
-        var withFixed = JsonConvert.DeserializeObject<PreparationSimulation>("""
-        { "currency": "CAD", "plan": { "result": 23773, "breakEven": { "revenue": 6417 }, "fixedCosts": 36000, "resultAfterFixed": -12227, "breakEvenAfterFixed": { "revenue": 72423, "reached": false } } }
-        """)!;
-
-        var rows = withFixed.Rows();
-        Assert.Contains(rows, r => r.Label == "Frais fixes (part de la période)" && r.BaseText.Contains("360"));
-        Assert.Contains(rows, r => r.Label == "Résultat après frais fixes" && r.IsTotal && r.BaseText.Contains("122"));
-        Assert.Contains(rows, r => r.Label == "Point mort après frais fixes" && r.BaseText.Contains("724"));
-
-        var without = new PreparationSimulation().Rows().Select(r => r.Label);
-        Assert.DoesNotContain("Frais fixes (part de la période)", without);
-    }
 }

@@ -35,6 +35,19 @@ namespace Easymakemoney.ViewModels.Lists
 
         public ObservableCollection<PrevScenario> Scenarios { get; } = new();
 
+        /// <summary>Entrées du raccourci « Préparer une période » (début, mois, méthode des ventes) ; null depuis « Mon plan ».</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasInputs))]
+        private PrevProposalInputs? _inputs;
+
+        public bool HasInputs => Inputs != null;
+
+        /// <summary>Mises en garde des scénarios, en clair (stock insuffisant, coûts inconnus, impôts…).</summary>
+        public ObservableCollection<string> Caveats { get; } = new();
+
+        [ObservableProperty]
+        private bool _hasCaveats;
+
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasScenarios))]
         private int _scenarioCount;
@@ -98,15 +111,20 @@ namespace Easymakemoney.ViewModels.Lists
             StopPolling();
             try
             {
-                var response = await _prevService.ProposeAsync();
+                var response = await _prevService.ProposeAsync(Inputs);
                 var currency = SiteCurrency.CurrentCurrency;
                 Scenarios.Clear();
-                foreach (var scenario in response.scenarios)
+                // Les trois hypothèses, puis « Trésorerie sûre » et « Assez de stock » quand le serveur les donne.
+                foreach (var scenario in response.scenarios.Concat(PrevProposalRules.Candidates(response)))
                 {
                     scenario.Currency = currency;
                     Scenarios.Add(scenario);
                 }
                 ScenarioCount = Scenarios.Count;
+                Caveats.Clear();
+                foreach (var caveat in PrevProposalRules.Caveats(response))
+                    Caveats.Add(caveat);
+                HasCaveats = Caveats.Count > 0;
                 CommentaryText = string.Empty;
                 IsCommentaryStopped = false;
                 _commentary = response.commentary;
@@ -254,6 +272,7 @@ namespace Easymakemoney.ViewModels.Lists
                 key = scenario.key,
                 bounds = scenario.bounds,
                 inputs = scenario.inputs,
+                candidates = scenario.candidates,
                 simulation = simulation,
                 Currency = scenario.Currency,
             };

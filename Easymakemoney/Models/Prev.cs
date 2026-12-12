@@ -483,6 +483,11 @@ namespace Easymakemoney.Models
             "BUDGET_NOT_FROM_PLAN" => "Le budget de cette période n'a pas été écrit par le plan.",
             "EARLY_IN_PERIOD" => "Début de période : les ventes et la rentabilité ne sont pas encore significatives.",
             "BUDGET_CHANGED_SINCE_PLAN" => "Un budget a été modifié depuis le plan.",
+            "TARGET_EXCEEDS_STOCK" => "Les ventes visées dépassent le stock disponible : elles sont limitées à ce que le stock permet de vendre.",
+            "UNKNOWN_COST" => "Des articles n'ont pas de prix d'achat connu : la marge est moins sûre.",
+            "AVERAGE_MISSING_USED_PACE" => "Pas assez de périodes passées pour une moyenne : le rythme actuel est utilisé.",
+            "TAXES_ESTIMATED" => "Les impôts et taxes sont estimés.",
+            "TAXES_EXCLUDED" => "Les impôts et taxes ne sont pas comptés.",
             _ => "Remarque du serveur sur ce calcul.",
         };
 

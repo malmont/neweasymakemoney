@@ -26,8 +26,8 @@ namespace Easymakemoney.Services
             }
         }
 
-        public async Task<PrevProposalResponse> ProposeAsync() =>
-            await _httpService.PostAsyncWithAuth<PrevProposalResponse>($"{Route}/propositions", new Dictionary<string, object> { ["locale"] = "fr" })
+        public async Task<PrevProposalResponse> ProposeAsync(PrevProposalInputs? inputs = null) =>
+            await _httpService.PostAsyncWithAuth<PrevProposalResponse>($"{Route}/propositions", PrevProposalRules.ProposeBody(inputs))
             ?? new PrevProposalResponse();
 
         public async Task<PrevPlanCreated> ValidatePlanAsync(Newtonsoft.Json.Linq.JObject body) =>

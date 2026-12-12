@@ -21,7 +21,8 @@ namespace Easymakemoney.Utilities
                 "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
                     or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers"
                     or "commandes.a_expedier" or "caisse.sante" or "groupe.invitations" or "abonnements.messages"
-                    or "equipe.feuilles" or "equipe.pointages" or "equipe.planning" or "equipe" or "periode" => true,
+                    or "equipe.feuilles" or "equipe.pointages" or "equipe.planning" or "equipe" or "periode"
+                    or "preparation" or "periode.preparation" => true,
                 "reservations" => IsPendingReservations(values),
                 "periode.budget" => Int("periodId") > 0,
                 "pertes.constat" => Int("id") > 0,
@@ -42,6 +43,10 @@ namespace Easymakemoney.Utilities
         /// <summary>Route du tableau de bord d'une période ; sans identifiant, l'écran ouvre la période en cours.</summary>
         public static string PeriodRoute(int periodId) =>
             periodId > 0 ? $"{nameof(DashBoardCollectionPage)}?PeriodId={periodId}" : nameof(DashBoardCollectionPage);
+
+        /// <summary>Route du raccourci « Préparer une période » ; sans identifiant, la période en cours.</summary>
+        public static string PreparationRoute(int periodId) =>
+            periodId > 0 ? $"{nameof(PreparationPage)}?PeriodId={periodId}" : nameof(PreparationPage);
 
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
@@ -179,6 +184,12 @@ namespace Easymakemoney.Utilities
                 case "simulateur":
                     // Sans periodId : « Mon plan » (lot PREV-M), budgets du plan et « Est-ce que je peux dépenser… ? ».
                     await shell.GoToAsync(nameof(PrevPlanPage));
+                    return true;
+
+                case "preparation":
+                case "periode.preparation":
+                    // « Préparer une période » : raccourci vers les budgets proposés ; sans periodId, la période en cours.
+                    await shell.GoToAsync(PreparationRoute(Int("periodId")));
                     return true;
 
                 case "periode":

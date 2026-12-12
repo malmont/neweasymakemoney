@@ -379,4 +379,142 @@ public class PrevProposalsViewModelTests : IDisposable
             await Task.Delay(10);
         Assert.True(condition());
     }
+
+    private static string Candidate(string? key, string hash) =>
+        $$"""
+        {
+          {{(key == null ? string.Empty : $"\"key\": \"{key}\",")}}
+          "inputs": { "from": "2026-12-03", "months": 3, "purchases": 20000 },
+          "simulation": { "from": "2026-12-03", "to": "2027-03-02", "months": [], "caveats": ["TARGET_EXCEEDS_STOCK"], "previewHash": "{{hash}}" }
+        }
+        """;
+
+    private static PrevProposalResponse WithCandidates(Action<JObject> change)
+    {
+        var json = JObject.Parse(ProposalJson);
+        change(json);
+        return JsonConvert.DeserializeObject<PrevProposalResponse>(json.ToString())!;
+    }
+
+    [Fact]
+    public void Candidates_Absent_NothingChanges()
+    {
+        var response = JsonConvert.DeserializeObject<PrevProposalResponse>(ProposalJson)!;
+
+        Assert.Empty(PrevProposalRules.Candidates(response));
+        Assert.Empty(PrevProposalRules.Caveats(response));
+    }
+
+    [Fact]
+    public void Candidates_RootObject_AreReadInDisplayOrder_DatesKept()
+    {
+        var response = WithCandidates(json => json["candidates"] = JObject.Parse(
+            $$"""{ "enoughStock": {{Candidate(null, "hash-stock")}}, "cashSafe": {{Candidate(null, "hash-cash")}}, "autre": {{Candidate(null, "x")}} }"""));
+
+        var candidates = PrevProposalRules.Candidates(response);
+
+        Assert.Equal(["cashSafe", "enoughStock"], candidates.Select(candidate => candidate.key));
+        Assert.Equal(["Trésorerie sûre", "Assez de stock"], candidates.Select(candidate => candidate.Title));
+        Assert.Contains("seuil", candidates[0].Description);
+        Assert.Contains("+ 20 %", candidates[1].Description);
+        Assert.All(candidates, candidate => Assert.True(candidate.CanChoose));
+        Assert.Equal(JTokenType.String, candidates[0].inputs!["from"]!.Type);
+        Assert.Equal("2026-12-03", (string?)candidates[0].inputs!["from"]);
+    }
+
+    [Fact]
+    public void Candidates_RootArray_WithKeys_UnknownAndMalformedIgnored()
+    {
+        var response = WithCandidates(json => json["candidates"] = JArray.Parse(
+            $$"""[ {{Candidate("cashSafe", "hash-cash")}}, {{Candidate("inconnu", "x")}}, {{Candidate(null, "sans-cle")}}, "texte", { "key": "enoughStock", "simulation": "illisible" } ]"""));
+
+        var candidate = Assert.Single(PrevProposalRules.Candidates(response));
+
+        Assert.Equal("cashSafe", candidate.key);
+        Assert.Equal("hash-cash", candidate.simulation!.previewHash);
+    }
+
+    [Fact]
+    public void Candidates_PerScenario_FirstFoundWins()
+    {
+        var response = WithCandidates(json =>
+        {
+            json["scenarios"]![0]!["candidates"] = JObject.Parse($$"""{ "cashSafe": {{Candidate(null, "hash-cash-1")}} }""");
+            json["scenarios"]![1]!["candidates"] = JArray.Parse(
+                $$"""[ {{Candidate("cashSafe", "hash-cash-2")}}, {{Candidate("enoughStock", "hash-stock")}} ]""");
+        });
+
+        var candidates = PrevProposalRules.Candidates(response);
+
+        Assert.Equal(["hash-cash-1", "hash-stock"], candidates.Select(candidate => candidate.simulation!.previewHash));
+    }
+
+    [Fact]
+    public void Caveats_NewCodes_AreTranslated_WithoutDuplicates_OtherCodesLeftOut()
+    {
+        var response = WithCandidates(json =>
+        {
+            json["caveats"] = new JArray("TAXES_ESTIMATED", "ESTIMATES", "UNKNOWN_COST", 12);
+            json["scenarios"]![0]!["simulation"]!["caveats"] = new JArray("UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_EXCLUDED", "TARGET_EXCEEDS_STOCK");
+        });
+
+        var caveats = PrevProposalRules.Caveats(response);
+
+        Assert.Equal(5, caveats.Count);
+        Assert.Equal(PrevRules.CaveatText("TAXES_ESTIMATED"), caveats[0]);
+        Assert.DoesNotContain(PrevRules.CaveatText("ESTIMATES"), caveats);
+        Assert.All(caveats, caveat => Assert.NotEqual(PrevRules.CaveatText("INCONNU"), caveat));
+    }
+
+    [Fact]
+    public void Caveats_UnexpectedShape_IsIgnored()
+    {
+        var response = WithCandidates(json => json["caveats"] = new JObject { ["code"] = "TAXES_ESTIMATED" });
+
+        Assert.Empty(PrevProposalRules.Caveats(response));
+    }
+
+    [Fact]
+    public async Task Propose_WithCandidates_ShowsThemAfterTheThree_AndTheyAreChosenLikeTheOthers()
+    {
+        _service.Proposal = WithCandidates(json => json["candidates"] = JObject.Parse(
+            $$"""{ "cashSafe": {{Candidate(null, "hash-cash")}}, "enoughStock": {{Candidate(null, "hash-stock")}} }"""));
+        var vm = await ProposedAsync();
+
+        Assert.Equal(["strong", "cautious", "cashSafe", "enoughStock"], vm.Scenarios.Select(scenario => scenario.key));
+        Assert.All(vm.Scenarios, scenario => Assert.Equal("EUR", scenario.Currency));
+        Assert.True(vm.HasCaveats);
+        Assert.Equal([PrevRules.CaveatText("TARGET_EXCEEDS_STOCK")], vm.Caveats);
+
+        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[2]);
+
+        Assert.Contains("Trésorerie sûre", _dialog.ConfirmCalls.Single().Message);
+        var body = Assert.Single(_service.ValidateBodies);
+        Assert.Equal("hash-cash", (string?)body["previewHash"]);
+        Assert.Equal("2026-12-03", (string?)body["from"]);
+    }
+
+    [Fact]
+    public async Task Propose_WithoutCandidates_NoCaveatCard()
+    {
+        var vm = await ProposedAsync();
+
+        Assert.Equal(2, vm.Scenarios.Count);
+        Assert.False(vm.HasCaveats);
+        Assert.Null(Assert.Single(_service.ProposeInputs));
+    }
+
+    [Fact]
+    public async Task Propose_WithTheShortcutInputs_SendsThem()
+    {
+        var inputs = new PrevProposalInputs { StartDate = "2027-01-01", Months = 3, SalesMethod = "average", RecommendedMethod = "average" };
+        _service.Conversations.Enqueue(Conversation("done", "ok"));
+        var vm = Create();
+        vm.Inputs = inputs;
+
+        await vm.ProposeCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasInputs);
+        Assert.Same(inputs, Assert.Single(_service.ProposeInputs));
+    }
 }

@@ -13,6 +13,42 @@ namespace Easymakemoney.Models
         public string? notice { get; set; }
         public List<PrevScenario> scenarios { get; set; } = new();
         public PrevCommentaryRef? commentary { get; set; }
+
+        /// <summary>Propositions en plus (cashSafe, enoughStock), objet ou tableau ; lues par PrevProposalRules.Candidates.</summary>
+        [JsonConverter(typeof(RawJTokenConverter))]
+        public JToken? candidates { get; set; }
+
+        /// <summary>Mises en garde générales (codes), forme libre ; lues par PrevProposalRules.Caveats.</summary>
+        [JsonConverter(typeof(RawJTokenConverter))]
+        public JToken? caveats { get; set; }
+    }
+
+    /// <summary>
+    /// Entrées données à « Me faire proposer des budgets » par le raccourci « Préparer une période » : début, durée en mois,
+    /// méthode des ventes, avec la méthode conseillée par le serveur et sa raison (affichées seulement).
+    /// </summary>
+    public class PrevProposalInputs
+    {
+        public string? StartDate { get; set; }
+        public int? Months { get; set; }
+        public string? SalesMethod { get; set; }
+        public string? RecommendedMethod { get; set; }
+        public string? RecommendedReason { get; set; }
+        public string? PeriodText { get; set; }
+
+        public string RecommendationText => string.IsNullOrWhiteSpace(RecommendedMethod)
+            ? string.Empty
+            : $"Méthode conseillée : {PreparationRules.MethodLabel(RecommendedMethod)}"
+              + (string.IsNullOrWhiteSpace(RecommendedReason) ? string.Empty : $". {RecommendedReason.Trim()}");
+
+        public bool HasRecommendation => RecommendationText.Length > 0;
+
+        public string SummaryText => string.Join(" · ", new[]
+        {
+            StartDate != null ? $"À partir du {PrevRules.Day(StartDate)}" : null,
+            Months is { } months ? $"sur {months} mois" : null,
+            SalesMethod != null ? $"ventes : {PreparationRules.MethodLabel(SalesMethod).ToLowerInvariant()}" : null,
+        }.Where(part => part != null));
     }
 
     public class PrevCommentaryRef
@@ -33,10 +69,19 @@ namespace Easymakemoney.Models
 
         public PrevSimulation? simulation { get; set; }
 
+        /// <summary>Propositions en plus servies dans le scénario (même lecture que celles de la racine).</summary>
+        [JsonConverter(typeof(RawJTokenConverter))]
+        public JToken? candidates { get; set; }
+
         [JsonIgnore]
         public string? Currency { get; set; }
 
         public string Title => PrevProposalRules.ScenarioTitle(key);
+
+        /// <summary>Ce que fait une proposition en plus (« Trésorerie sûre », « Assez de stock ») ; vide pour les trois hypothèses.</summary>
+        public string Description => PrevProposalRules.ScenarioDescription(key);
+
+        public bool HasDescription => Description.Length > 0;
 
         public string BoundsText => bounds == null
             ? string.Empty
@@ -80,6 +125,34 @@ namespace Easymakemoney.Models
         }
 
         public override void WriteJson(JsonWriter writer, JObject? value, JsonSerializer serializer)
+        {
+            if (value == null)
+                writer.WriteNull();
+            else
+                value.WriteTo(writer);
+        }
+    }
+
+    /// <summary>Comme RawJObjectConverter, pour un objet ou un tableau : les dates restent du texte.</summary>
+    public class RawJTokenConverter : JsonConverter<JToken?>
+    {
+        public override JToken? ReadJson(JsonReader reader, Type objectType, JToken? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            if (reader.TokenType == JsonToken.Null)
+                return null;
+            var previous = reader.DateParseHandling;
+            reader.DateParseHandling = DateParseHandling.None;
+            try
+            {
+                return JToken.Load(reader);
+            }
+            finally
+            {
+                reader.DateParseHandling = previous;
+            }
+        }
+
+        public override void WriteJson(JsonWriter writer, JToken? value, JsonSerializer serializer)
         {
             if (value == null)
                 writer.WriteNull();
@@ -202,7 +275,118 @@ namespace Easymakemoney.Models
             "strong" => "Hypothèse forte",
             "medium" => "Hypothèse moyenne",
             "cautious" => "Hypothèse prudente",
+            "cashSafe" => "Trésorerie sûre",
+            "enoughStock" => "Assez de stock",
             _ => "Autre hypothèse",
+        };
+
+        public static string ScenarioDescription(string? key) => key switch
+        {
+            "cashSafe" => "Achats réduits pour rester au-dessus du seuil de trésorerie.",
+            "enoughStock" => "Assez de stock pour les ventes visées : stock disponible + 20 %.",
+            _ => string.Empty,
+        };
+
+        /// <summary>Propositions en plus reconnues, dans l'ordre d'affichage.</summary>
+        public static readonly IReadOnlyList<string> CandidateKeys = new[] { "cashSafe", "enoughStock" };
+
+        /// <summary>Codes de mises en garde montrés sur l'écran des budgets proposés.</summary>
+        public static readonly IReadOnlyList<string> ShownCaveats = new[]
+        {
+            "TARGET_EXCEEDS_STOCK", "UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_ESTIMATED", "TAXES_EXCLUDED",
+        };
+
+        /// <summary>Corps de POST gestion/prev/propositions : la langue, plus les entrées du raccourci quand il y en a.</summary>
+        public static Dictionary<string, object> ProposeBody(PrevProposalInputs? inputs)
+        {
+            var body = new Dictionary<string, object> { ["locale"] = "fr" };
+            if (inputs?.StartDate is { } start)
+                body["startDate"] = start;
+            if (inputs?.Months is { } months)
+                body["months"] = months;
+            if (inputs?.SalesMethod is { } method)
+                body["salesMethod"] = method;
+            return body;
+        }
+
+        /// <summary>
+        /// Propositions « Trésorerie sûre » et « Assez de stock », lues avec tolérance : objet indexé par clé ou tableau
+        /// d'objets portant « key », à la racine puis dans chaque scénario. La première trouvée pour une clé l'emporte ;
+        /// une clé inconnue ou une forme illisible est ignorée. Aucune : liste vide, rien ne change.
+        /// </summary>
+        public static List<PrevScenario> Candidates(PrevProposalResponse response)
+        {
+            var found = new Dictionary<string, PrevScenario>();
+            foreach (var source in new[] { response.candidates }.Concat(response.scenarios.Select(scenario => scenario.candidates)))
+            {
+                foreach (var (key, value) in CandidateEntries(source))
+                {
+                    if (!CandidateKeys.Contains(key) || found.ContainsKey(key))
+                        continue;
+                    if (ReadCandidate(key, value) is { } candidate)
+                        found[key] = candidate;
+                }
+            }
+
+            return CandidateKeys.Where(found.ContainsKey).Select(key => found[key]).ToList();
+        }
+
+        private static IEnumerable<(string Key, JObject Value)> CandidateEntries(JToken? source)
+        {
+            switch (source)
+            {
+                case JObject byKey:
+                    foreach (var property in byKey.Properties())
+                        if (property.Value is JObject value)
+                            yield return (property.Name, value);
+                    break;
+                case JArray list:
+                    foreach (var item in list.OfType<JObject>())
+                        if (item["key"] is JValue { Type: JTokenType.String } key)
+                            yield return (key.Value<string>()!, item);
+                    break;
+            }
+        }
+
+        private static PrevScenario? ReadCandidate(string key, JObject value)
+        {
+            try
+            {
+                var serializer = JsonSerializer.Create(new JsonSerializerSettings { DateParseHandling = DateParseHandling.None });
+                var candidate = value.ToObject<PrevScenario>(serializer);
+                if (candidate == null)
+                    return null;
+                candidate.key = key;
+                candidate.candidates = null;
+                return candidate;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Mises en garde à montrer (ShownCaveats) : celles de la racine, de chaque scénario et des propositions en plus,
+        /// en clair, sans doublon. Une forme inattendue est ignorée.
+        /// </summary>
+        public static List<string> Caveats(PrevProposalResponse response)
+        {
+            var codes = Codes(response.caveats)
+                .Concat(response.scenarios.Concat(Candidates(response))
+                    .SelectMany(scenario => scenario.simulation?.caveats ?? new List<string>()));
+            return codes
+                .Where(code => ShownCaveats.Contains(code))
+                .Distinct()
+                .Select(PrevRules.CaveatText)
+                .ToList();
+        }
+
+        private static IEnumerable<string> Codes(JToken? token) => token switch
+        {
+            JArray list => list.OfType<JValue>().Where(value => value.Type == JTokenType.String).Select(value => value.Value<string>()!),
+            JValue { Type: JTokenType.String } single => new[] { single.Value<string>()! },
+            _ => Enumerable.Empty<string>(),
         };
 
         public static string Factor(double value) => value.ToString("0.##", CultureInfo.CurrentCulture);

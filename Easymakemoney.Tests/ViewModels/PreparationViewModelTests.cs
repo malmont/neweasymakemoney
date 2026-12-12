@@ -11,276 +11,193 @@ using Xunit;
 
 namespace Easymakemoney.Tests.ViewModels;
 
+/// <summary>« Préparer une période » : raccourci vers les budgets proposés (GET gestion/preparation/raccourci).</summary>
 [Collection("SiteCurrency")]
 public class PreparationViewModelTests : IDisposable
 {
-    private readonly CultureInfo _originalCulture;
-    private readonly FakePreparationService _preparationService = new();
-    private readonly FakePeriodService _periodService = new();
-    private readonly FakeDialogService _dialogService = new();
+    public const string ShortcutJson = """
+    {
+      "period": { "id": 12, "periodKey": "2027-T1", "from": "2027-01-01", "to": "2027-03-31" },
+      "inputs": { "startDate": "2027-01-01", "months": 3, "salesMethod": "average" },
+      "recommended": { "method": "average", "reason": "Trois périodes complètes sont connues." },
+      "nouveau": true
+    }
+    """;
+
+    private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
+    private readonly FakePreparationService _service = new();
+    private readonly FakePeriodService _periods = new();
+    private readonly FakeDialogService _dialog = new();
+    private readonly List<(string Route, IDictionary<string, object> Parameters)> _navigations = new();
 
     public PreparationViewModelTests()
     {
-        _originalCulture = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+        CultureInfo.CurrentCulture = new CultureInfo("fr-FR");
         SiteCurrency.Reset();
-        SiteCurrency.SetCurrency("CAD");
+        _service.ShortcutResult = JsonConvert.DeserializeObject<PreparationShortcut>(ShortcutJson)!;
     }
 
     public void Dispose()
     {
-        SiteCurrency.Reset();
         CultureInfo.CurrentCulture = _originalCulture;
+        SiteCurrency.Reset();
     }
 
-    private PreparationViewModel CreateViewModel()
+    private PreparationViewModel Create(int periodId = 0) => new(_service, _periods, _dialog)
     {
-        return new PreparationViewModel(_preparationService, _periodService, _dialogService);
-    }
-
-    private static PreparationEstimates SampleEstimates()
-    {
-        const string json = """
+        PeriodId = periodId,
+        NavigateWithAsync = (route, parameters) =>
         {
-          "period": { "id": 8, "name": "Hiver 2026", "start": "2026-12-01", "end": "2027-02-28" },
-          "days": 89,
-          "lastYear": { "revenue": 350000 },
-          "pace": { "revenue": 380000 },
-          "recommended": { "method": "lastYear", "reason": "Ventes stables l'an dernier." }
-        }
-        """;
-        return JsonConvert.DeserializeObject<PreparationEstimates>(json)!;
-    }
-
-    private static PreparationSimulation SampleSimulation(string hash = "hash123")
-    {
-        var json = $$"""
-        {
-          "currency": "CAD",
-          "previewHash": "{{hash}}",
-          "plan": {
-            "sales": { "target": 350000, "planned": 350000 },
-            "grossMargin": 140000,
-            "result": 25000
-          },
-          "planned": [
-            { "period": { "id": 8, "name": "Hiver 2026" }, "purchases": 150000, "mode": "replace" }
-          ]
-        }
-        """;
-        return JsonConvert.DeserializeObject<PreparationSimulation>(json)!;
-    }
-
-    private static PreparationAdvice SampleAdvice()
-    {
-        return new PreparationAdvice
-        {
-            candidates = new List<PreparationCandidate>
-            {
-                new() { key = "c1", label = "Plan prudent", IsRecommended = true },
-                new() { key = "c2", label = "Plan ambitieux", IsRecommended = false }
-            }
-        };
-    }
-
-    private static ApiException MakeApiException(string code, HttpStatusCode statusCode)
-    {
-        var apiError = ApiError.FromHttpResponse($$"""{ "error": "{{code}}", "code": "{{code}}" }""", statusCode, null);
-        return new ApiException(apiError, statusCode);
-    }
-
-    private static ListCollection SamplePeriod(int id = 7, string end = "2026-11-30") => new()
-    {
-        id = id,
-        nomCollection = "Automne 2026",
-        startDateCollection = "2026-09-01",
-        endDateCollection = end,
-        photoCollection = ""
+            _navigations.Add((route, parameters));
+            return Task.CompletedTask;
+        },
     };
 
     [Fact]
-    public async Task Preparation_Start_LoadsEstimatesForTargetPeriod()
+    public void Shortcut_IsReadAsSent_AndBecomesTheProposalInputs()
     {
-        var vm = CreateViewModel();
-        _periodService.CurrentPeriodResult = SamplePeriod();
-        _preparationService.EstimatesResult = SampleEstimates();
+        var inputs = PreparationRules.ToInputs(_service.ShortcutResult)!;
 
-        await vm.StartAsync();
-
-        var call = Assert.Single(_preparationService.GetEstimatesCalls);
-        Assert.Equal("2026-12-01", call); // Jour suivant la fin de la période courante
-        Assert.NotNull(vm.PeriodTitle);
-        Assert.Contains("Hiver 2026", vm.PeriodTitle);
-        Assert.NotEmpty(vm.SalesMethods);
-        Assert.Equal("lastYear", vm.SelectedSalesMethod?.Code);
-        Assert.Equal("Ventes stables l'an dernier.", vm.RecommendationText);
+        Assert.Equal("2027-01-01", inputs.StartDate);
+        Assert.Equal(3, inputs.Months);
+        Assert.Equal("average", inputs.SalesMethod);
+        Assert.Equal("2027-T1 : du 01/01/2027 au 31/03/2027", inputs.PeriodText);
+        Assert.Equal("À partir du 01/01/2027 · sur 3 mois · ventes : moyenne des dernières périodes", inputs.SummaryText);
+        Assert.Equal("Méthode conseillée : Moyenne des dernières périodes. Trois périodes complètes sont connues.", inputs.RecommendationText);
+        Assert.True(inputs.HasRecommendation);
     }
 
     [Fact]
-    public async Task Preparation_TargetChange_ReloadsEstimatesAndClearsPreviousResult()
+    public void Shortcut_WithoutStartDateNorRecommendation_StaysReadable()
     {
-        var vm = CreateViewModel();
-        _periodService.CurrentPeriodResult = SamplePeriod();
-        _preparationService.EstimatesResult = SampleEstimates();
-        _preparationService.SimulationResult = SampleSimulation();
+        var shortcut = JsonConvert.DeserializeObject<PreparationShortcut>("""{ "inputs": { "months": 0, "salesMethod": "pace" } }""")!;
 
-        await vm.StartAsync();
-        await vm.SimulateCommand.ExecuteAsync(null);
-        Assert.NotNull(vm.Simulation);
+        var inputs = PreparationRules.ToInputs(shortcut)!;
 
-        // Changement de cible : "current"
-        vm.SelectedTarget = vm.Targets[0];
+        Assert.Null(inputs.StartDate);
+        Assert.Null(inputs.Months);
+        Assert.Null(inputs.PeriodText);
+        Assert.Equal("ventes : rythme des 30 derniers jours", inputs.SummaryText);
+        Assert.False(inputs.HasRecommendation);
+        Assert.Null(PreparationRules.ToInputs(new PreparationShortcut()));
+    }
 
-        // L'ancien résultat est effacé
-        Assert.Null(vm.Simulation);
-        Assert.Empty(vm.Rows);
-        Assert.Equal(2, _preparationService.GetEstimatesCalls.Count);
+    [Theory]
+    [InlineData("lastYear", "Même période l'an dernier")]
+    [InlineData("average", "Moyenne des dernières périodes")]
+    [InlineData("pace", "Rythme des 30 derniers jours")]
+    [InlineData("custom", "Mon objectif")]
+    [InlineData("demain", "Autre méthode")]
+    [InlineData(null, "Non précisée")]
+    public void MethodLabel_IsInFrench(string? method, string label)
+    {
+        Assert.Equal(label, PreparationRules.MethodLabel(method));
+    }
+
+    [Theory]
+    [InlineData("REQUIRED")]
+    [InlineData("INVALID_ID")]
+    [InlineData("PERIOD_NOT_FOUND")]
+    [InlineData("PERIOD_CLOSED")]
+    [InlineData("PERIOD_ENDED")]
+    public void Refusals_AreTranslated(string code)
+    {
+        var text = PreparationRules.RefusalText(code);
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.DoesNotContain(code, text);
     }
 
     [Fact]
-    public async Task Preparation_AddPurchase_ValidAmount_AddsToCollectionAndClearsInputs()
+    public void ProposeBody_CarriesTheInputs_OnlyWhenThereAreSome()
     {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
-        await vm.StartAsync();
+        Assert.Equal(new Dictionary<string, object> { ["locale"] = "fr" }, PrevProposalRules.ProposeBody(null));
 
-        vm.PurchaseAmountText = "2500,00";
-        vm.PurchaseCoefficientText = "2,5";
+        var body = PrevProposalRules.ProposeBody(PreparationRules.ToInputs(_service.ShortcutResult));
 
-        await vm.AddPurchaseCommand.ExecuteAsync(null);
-
-        var purchase = Assert.Single(vm.Purchases);
-        Assert.Equal(250000L, purchase.AmountCents);
-        Assert.Equal(2.5, purchase.Coefficient);
-        Assert.Null(vm.PurchaseAmountText);
-        Assert.Null(vm.PurchaseCoefficientText);
+        Assert.Equal("""{"locale":"fr","startDate":"2027-01-01","months":3,"salesMethod":"average"}""", JsonConvert.SerializeObject(body));
     }
 
     [Fact]
-    public async Task Preparation_AddPurchase_InvalidAmountOrCoefficient_ShowsInfoDialog()
+    public async Task Start_WithAPeriod_ReadsTheShortcut_ThenOpensTheProposalsOnce()
     {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
+        var vm = Create(periodId: 12);
+
+        await vm.StartAsync();
         await vm.StartAsync();
 
-        // 1. Montant invalide (0)
-        vm.PurchaseAmountText = "0";
-        await vm.AddPurchaseCommand.ExecuteAsync(null);
+        Assert.Equal([12], _service.ShortcutCalls);
+        var (route, parameters) = Assert.Single(_navigations);
+        Assert.Equal("PrevProposalsPage", route);
+        var inputs = Assert.IsType<PrevProposalInputs>(parameters["Inputs"]);
+        Assert.Equal(("2027-01-01", 3, "average"), (inputs.StartDate, inputs.Months, inputs.SalesMethod));
+        Assert.True(vm.HasInputs);
+        Assert.False(vm.HasRefusal);
 
-        Assert.Empty(vm.Purchases);
-        Assert.Contains(_dialogService.ShownInfos, m => m.Contains("Saisissez le montant de l'achat prévu."));
-
-        // 2. Coefficient hors limites (> 20)
-        vm.PurchaseAmountText = "500";
-        vm.PurchaseCoefficientText = "25";
-        await vm.AddPurchaseCommand.ExecuteAsync(null);
-
-        Assert.Empty(vm.Purchases);
-        Assert.Contains(_dialogService.ShownInfos, m => m.Contains("Le coefficient doit être entre 1 et 20."));
+        await vm.OpenProposalsCommand.ExecuteAsync(null);
+        Assert.Equal(2, _navigations.Count);
     }
 
     [Fact]
-    public async Task Preparation_Simulate_ValidRequest_CallsSimulateAsyncAndPopulatesRows()
+    public async Task Start_WithoutAPeriod_UsesTheCurrentPeriod()
     {
-        var vm = CreateViewModel();
-        _periodService.CurrentPeriodResult = SamplePeriod();
-        _preparationService.EstimatesResult = SampleEstimates();
-        _preparationService.SimulationResult = SampleSimulation();
+        _periods.CurrentPeriodResult = new ListCollection
+        {
+            id = 7,
+            kind = "period",
+            nomCollection = "Hiver",
+            photoCollection = "period.png",
+            startDateCollection = "2027-01-01T00:00:00Z",
+            endDateCollection = "2027-03-31T23:59:59Z"
+        };
+        var vm = Create();
 
         await vm.StartAsync();
-        vm.Purchases.Add(new PreparationPurchase { AmountCents = 150000L });
 
-        await vm.SimulateCommand.ExecuteAsync(null);
-
-        var request = Assert.Single(_preparationService.SimulateCalls);
-        Assert.Equal("2026-12-01", request.Date);
-        Assert.Single(request.Purchases);
-        Assert.NotNull(vm.Simulation);
-        Assert.True(vm.HasSimulation);
-        Assert.NotEmpty(vm.Rows);
+        Assert.Equal([7], _service.ShortcutCalls);
+        Assert.Single(_navigations);
     }
 
     [Fact]
-    public async Task Preparation_Simulate_InvalidTripDates_ShowsInfoDialog()
+    public async Task Start_NoCurrentPeriod_ExplainsWithoutCallingTheServer()
     {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
+        var vm = Create();
+
         await vm.StartAsync();
 
-        vm.HasTrip = true;
-        vm.TripStart = DateTime.Today.AddDays(10);
-        vm.TripEnd = DateTime.Today.AddDays(5); // Fin avant début
+        Assert.Empty(_service.ShortcutCalls);
+        Assert.Empty(_navigations);
+        Assert.True(vm.HasRefusal);
+        Assert.Equal(PrevRules.ReasonText("NO_PERIOD"), vm.RefusalText);
+    }
 
-        await vm.SimulateCommand.ExecuteAsync(null);
+    [Theory]
+    [InlineData("PERIOD_CLOSED", HttpStatusCode.Conflict)]
+    [InlineData("PERIOD_ENDED", HttpStatusCode.Conflict)]
+    [InlineData("PERIOD_NOT_FOUND", HttpStatusCode.NotFound)]
+    [InlineData("INVALID_ID", HttpStatusCode.UnprocessableEntity)]
+    public async Task Start_Refused_ShowsTheFrenchText_AndOpensNothing(string code, HttpStatusCode status)
+    {
+        _service.ShortcutException = new ApiException(new ApiError { Code = code, Message = code }, status);
+        var vm = Create(periodId: 12);
 
-        Assert.Empty(_preparationService.SimulateCalls);
-        Assert.Contains(_dialogService.ShownInfos, m => m.Contains("La fin du voyage doit suivre son début."));
+        await vm.StartAsync();
+
+        Assert.Empty(_navigations);
+        Assert.Equal(PreparationRules.RefusalText(code), vm.RefusalText);
+        Assert.Empty(_dialog.ShownErrors);
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]
-    public async Task Preparation_AskGuide_RequiresPreviousSimulation_CallsAdviseAsync()
+    public async Task Start_OtherError_FollowsTheUsualCircuit()
     {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
-        _preparationService.SimulationResult = SampleSimulation();
-        _preparationService.AdviceResult = SampleAdvice();
+        _service.ShortcutException = new InvalidOperationException("réseau");
+        var vm = Create(periodId: 12);
 
         await vm.StartAsync();
 
-        // 1. Sans simulation préalable : rien ne part
-        await vm.AskGuideCommand.ExecuteAsync(null);
-        Assert.Empty(_preparationService.AdviseCalls);
-
-        // 2. Avec simulation préalable
-        await vm.SimulateCommand.ExecuteAsync(null);
-        await vm.AskGuideCommand.ExecuteAsync(null);
-
-        Assert.Single(_preparationService.AdviseCalls);
-        Assert.NotNull(vm.Advice);
-        Assert.True(vm.HasAdvice);
-        Assert.Equal(2, vm.Candidates.Count);
-        Assert.True(vm.Candidates[0].IsRecommended); // Recommandé en premier
-    }
-
-    [Fact]
-    public async Task Preparation_Validate_Confirmed_CallsValidateAsyncAndNavigatesBack()
-    {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
-        _preparationService.SimulationResult = SampleSimulation("hash-valid-123");
-
-        await vm.StartAsync();
-        await vm.SimulateCommand.ExecuteAsync(null);
-
-        _dialogService.ConfirmResult = true;
-
-        await vm.ValidateCommand.ExecuteAsync(null);
-
-        Assert.Single(_dialogService.ConfirmCalls);
-        Assert.Equal("Valider ce plan", _dialogService.ConfirmCalls[0].Title);
-
-        var (request, hash) = Assert.Single(_preparationService.ValidateCalls);
-        Assert.Equal("hash-valid-123", hash);
-        Assert.Contains(_dialogService.ShownInfos, m => m.Contains("Plan validé : le budget est enregistré"));
-    }
-
-    [Fact]
-    public async Task Preparation_Validate_PricesChanged_ShowsWarningAndResimulates()
-    {
-        var vm = CreateViewModel();
-        _preparationService.EstimatesResult = SampleEstimates();
-        _preparationService.SimulationResult = SampleSimulation("hash-obsolete");
-
-        await vm.StartAsync();
-        await vm.SimulateCommand.ExecuteAsync(null);
-
-        _preparationService.ValidateException = MakeApiException("PRICES_CHANGED", HttpStatusCode.Conflict);
-        _dialogService.ConfirmResult = true;
-
-        await vm.ValidateCommand.ExecuteAsync(null);
-
-        Assert.Contains(_dialogService.ShownInfos, m => m.Contains("Le stock, les coûts ou la trésorerie ont changé"));
-        // Resimulation automatique déclenchée après PRICES_CHANGED
-        Assert.Equal(2, _preparationService.SimulateCalls.Count);
+        Assert.Single(_dialog.ShownErrors);
+        Assert.Empty(_navigations);
     }
 }

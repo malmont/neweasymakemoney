@@ -23,6 +23,7 @@ public class FakePrevService : IPrevService
     public int ProposeCalls { get; private set; }
     public int ConversationCalls { get; private set; }
     public List<IReadOnlyDictionary<string, object>> SpendBodies { get; } = new();
+    public List<PrevProposalInputs?> ProposeInputs { get; } = new();
     public List<JObject> ValidateBodies { get; } = new();
 
     private ConsoleConversation _lastConversation = new();
@@ -43,9 +44,10 @@ public class FakePrevService : IPrevService
         return Task.FromResult(SpendResult);
     }
 
-    public Task<PrevProposalResponse> ProposeAsync()
+    public Task<PrevProposalResponse> ProposeAsync(PrevProposalInputs? inputs = null)
     {
         ProposeCalls++;
+        ProposeInputs.Add(inputs);
         if (ProposeExceptions.Count > 0)
             throw ProposeExceptions.Dequeue();
         return Task.FromResult(Proposal);
