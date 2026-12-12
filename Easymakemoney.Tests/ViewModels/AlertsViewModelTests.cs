@@ -209,8 +209,8 @@ public class AlertsViewModelTests
         var tiles = JsonConvert.DeserializeObject<List<HomeTile>>(Json)!.ToDictionary(tile => tile.id);
 
         Assert.True(tiles["email-down"].IsWebOnly);
-        Assert.True(tiles["pos-health"].IsWebOnly);
-        Assert.True(tiles["orders-to-ship"].IsWebOnly);
+        Assert.False(tiles["pos-health"].IsWebOnly);
+        Assert.False(tiles["orders-to-ship"].IsWebOnly);
         Assert.False(tiles["group-transfers"].IsWebOnly);
         Assert.False(tiles["low-stock"].IsWebOnly);
         Assert.False(new HomeTile { id = "info" }.IsWebOnly);
@@ -226,9 +226,11 @@ public class AlertsViewModelTests
     [InlineData("simulateur", null, true)]
     [InlineData("courriels.envoi", null, false)]
     [InlineData("forfait", null, false)]
-    [InlineData("caisse.sante", null, false)]
-    [InlineData("commandes.a_expedier", null, false)]
-    [InlineData("reservations", """{"status":"pending"}""", false)]
+    [InlineData("caisse.sante", null, true)]
+    [InlineData("commandes.a_expedier", null, true)]
+    [InlineData("reservations", """{"status":"pending"}""", true)]
+    [InlineData("reservations", "[]", true)]
+    [InlineData("reservations", """{"status":"confirmed"}""", false)]
     [InlineData("abonnements.messages", null, false)]
     [InlineData("groupe.invitations", null, false)]
     [InlineData("equipe.feuilles", """{"week":"2026-12-07"}""", false)]

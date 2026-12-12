@@ -130,6 +130,24 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
+        private async Task NavigateToOrdersToShip()
+        {
+            await NavigateAsync(nameof(OrdersToShipPage));
+        }
+
+        [RelayCommand]
+        private async Task NavigateToShopReservations()
+        {
+            await NavigateAsync(nameof(ShopReservationsPage));
+        }
+
+        [RelayCommand]
+        private async Task NavigateToPosHealth()
+        {
+            await NavigateAsync(nameof(PosHealthPage));
+        }
+
+        [RelayCommand]
         private async Task NavigateToPreparation()
         {
             await NavigateAsync(nameof(PreparationPage));

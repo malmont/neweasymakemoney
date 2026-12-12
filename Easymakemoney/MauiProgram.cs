@@ -153,6 +153,9 @@ public static class MauiProgram
 		builder.Services.AddTransient<IToReceiveService, ToReceiveService>();
 		builder.Services.AddTransient<IGroupService, GroupService>();
 		builder.Services.AddTransient<IGroupTransferService, GroupTransferService>();
+		builder.Services.AddTransient<IOrdersToShipService, OrdersToShipService>();
+		builder.Services.AddTransient<IShopReservationService, ShopReservationService>();
+		builder.Services.AddTransient<IPosHealthService, PosHealthService>();
 		builder.Services.AddTransient<IPromotionService, PromotionService>();
 		builder.Services.AddTransient<IPreparationService, PreparationService>();
 		builder.Services.AddTransient<Easymakemoney.UseCase.DocumentUseCase.DocumentReaderUseCase>();
@@ -261,6 +264,9 @@ public static class MauiProgram
 		builder.Services.AddTransient<PrevProposalsPage>();
 		builder.Services.AddTransient<TeamPresencePage>();
 		builder.Services.AddTransient<AlertsPage>();
+		builder.Services.AddTransient<OrdersToShipPage>();
+		builder.Services.AddTransient<ShopReservationsPage>();
+		builder.Services.AddTransient<PosHealthPage>();
 		builder.Services.AddTransient<YearStatisticsPage>();
 		builder.Services.AddTransient<RentalStatisticsPage>();
 		builder.Services.AddTransient<RentalPromotionPage>();
@@ -338,6 +344,9 @@ public static class MauiProgram
 		builder.Services.AddTransient<PrevProposalsViewModel>();
 		builder.Services.AddTransient<TeamPresenceViewModel>();
 		builder.Services.AddTransient<AlertsViewModel>();
+		builder.Services.AddTransient<OrdersToShipViewModel>();
+		builder.Services.AddTransient<ShopReservationsViewModel>();
+		builder.Services.AddTransient<PosHealthViewModel>();
 		builder.Services.AddTransient<YearStatisticsViewModel>();
 		builder.Services.AddTransient<RentalStatisticsViewModel>();
 		builder.Services.AddTransient<RentalPromotionViewModel>();

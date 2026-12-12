@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:PosHealthViewModel"
+             x:Class="Easymakemoney.Views.Lists.PosHealthPage"
+             Style="{StaticResource UiPage}"
+             Title="Santé de la caisse">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Santé de la caisse" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="Ce que la caisse a vérifié d'elle-même. Rien ne se règle ici." Style="{StaticResource UiBody}" FontSize="13" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <!-- État global -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasHealth}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="État de la caisse" Style="{StaticResource UiBody}" FontSize="13" />
+                        <Label Text="{Binding Health.StatusText, FallbackValue=''}" FontFamily="InterBold" FontSize="24"
+                               TextColor="{Binding Health.StatusColor, FallbackValue={StaticResource UiTextPrimary}}" />
+                        <Label Text="{Binding Health.CheckedText, FallbackValue=''}" IsVisible="{Binding Health.HasCheckedText, FallbackValue=False}"
+                               Style="{StaticResource UiBody}" FontSize="13" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <!-- Dernier rapprochement -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasReconcile}">
+                    <VerticalStackLayout Spacing="4">
+                        <HorizontalStackLayout Spacing="4">
+                            <Label Text="Dernier" Style="{StaticResource UiBody}" FontSize="14" />
+                            <components:UiTerm Term="rapprochement-caisse" Text="rapprochement" FontSize="14" />
+                            <Label Text=":" Style="{StaticResource UiBody}" FontSize="14" />
+                            <Label Text="{Binding Health.Reconcile.WhenText, FallbackValue=''}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding Health.Reconcile.OutcomeText, FallbackValue=''}" IsVisible="{Binding Health.Reconcile.HasOutcomeText, FallbackValue=False}"
+                               Style="{StaticResource UiBody}" FontSize="13" />
+                        <Label Text="{Binding Health.Reconcile.StaleText, FallbackValue=''}" IsVisible="{Binding Health.Reconcile.HasStaleText, FallbackValue=False}"
+                               FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <!-- Points vérifiés -->
+                <Label Text="Points vérifiés" Style="{StaticResource UiTitle}" FontSize="17" IsVisible="{Binding HasHealth}" />
+                <Label Text="{x:Static list:PosHealthViewModel.NoCheckText}" Style="{StaticResource UiBody}" FontSize="14" IsVisible="{Binding HasNoCheck}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Checks}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:PosHealthCheck">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Spacing="3">
+                                        <Label Text="{Binding Text}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                        <Label Text="{Binding CountText}" IsVisible="{Binding HasCount}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding LevelText}" FontFamily="InterBold" FontSize="12" TextColor="{Binding LevelColor}" VerticalOptions="Start" />
+                                </Grid>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -50,6 +50,9 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute("PrevProposalsPage", typeof(PrevProposalsPage));
 		Routing.RegisterRoute("TeamPresencePage", typeof(TeamPresencePage));
 		Routing.RegisterRoute("AlertsPage", typeof(AlertsPage));
+		Routing.RegisterRoute(nameof(OrdersToShipPage), typeof(OrdersToShipPage));
+		Routing.RegisterRoute(nameof(ShopReservationsPage), typeof(ShopReservationsPage));
+		Routing.RegisterRoute(nameof(PosHealthPage), typeof(PosHealthPage));
 		Routing.RegisterRoute("YearStatisticsPage", typeof(YearStatisticsPage));
 		Routing.RegisterRoute("RentalStatisticsPage", typeof(RentalStatisticsPage));
 		Routing.RegisterRoute("RentalPromotionPage", typeof(RentalPromotionPage));

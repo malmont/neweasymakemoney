@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:ShopReservationsViewModel"
+             x:Class="Easymakemoney.Views.Lists.ShopReservationsPage"
+             x:Name="Page"
+             Style="{StaticResource UiPage}"
+             Title="Réservations en attente">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Réservations en attente" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="{Binding CountText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding IsReadOnly}">
+                    <Label Text="{Binding ReadOnlyText}" Style="{StaticResource UiBody}" FontSize="13" TextColor="#B45309" />
+                </components:UiCard>
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ShopReservation">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="5">
+                                    <Label Text="{Binding TitleText}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                    <Label Text="{Binding ForfaitName}" IsVisible="{Binding HasForfait}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding WhenText}" IsVisible="{Binding HasWhenText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{DynamicResource ThemePrimary}" />
+                                    <Label Text="{Binding GuestsText}" IsVisible="{Binding HasGuests}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding ClientName}" IsVisible="{Binding HasClientName}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                    <Label Text="{Binding ClientEmail}" IsVisible="{Binding HasClientEmail}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding ClientPhone}" IsVisible="{Binding HasClientPhone}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding Notes}" IsVisible="{Binding HasNotes}" Style="{StaticResource UiBody}" FontSize="13" FontAttributes="Italic" />
+                                    <Label Text="{Binding CreatedText}" IsVisible="{Binding HasCreatedText}" Style="{StaticResource UiBody}" FontSize="12" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0"
+                                          IsVisible="{Binding Path=BindingContext.CanWrite, Source={x:Reference Page}, x:DataType=ContentPage}">
+                                        <Button Text="Refuser" HeightRequest="44" CornerRadius="12" FontFamily="InterSemiBold" FontSize="15"
+                                                BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="#B91C1C"
+                                                Command="{Binding Path=BindingContext.RefuseCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="1" Text="Accepter" HeightRequest="44" CornerRadius="12" FontFamily="InterBold" FontSize="15"
+                                                BackgroundColor="{DynamicResource ThemePrimary}" TextColor="{DynamicResource ThemeOnPrimary}"
+                                                Command="{Binding Path=BindingContext.AcceptCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

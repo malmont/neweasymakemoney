@@ -19,7 +19,9 @@ namespace Easymakemoney.Utilities
             return screen switch
             {
                 "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
-                    or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers" => true,
+                    or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers"
+                    or "commandes.a_expedier" or "caisse.sante" => true,
+                "reservations" => IsPendingReservations(values),
                 "periode.budget" => Int("periodId") > 0,
                 "pertes.constat" => Int("id") > 0,
                 "voyages.suivi" => Int("tripId") > 0,
@@ -27,6 +29,10 @@ namespace Easymakemoney.Utilities
                 _ => false,
             };
         }
+
+        /// <summary>L'écran des réservations ne montre que celles en attente : status absent ou « pending ».</summary>
+        private static bool IsPendingReservations(JObject? values) =>
+            values?.Value<string?>("status") is null or "pending";
 
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
@@ -118,6 +124,18 @@ namespace Easymakemoney.Utilities
 
                 case "pertes.boitiers":
                     await shell.GoToAsync(nameof(LossHardwarePage));
+                    return true;
+
+                case "commandes.a_expedier":
+                    await shell.GoToAsync(nameof(OrdersToShipPage));
+                    return true;
+
+                case "reservations" when IsPendingReservations(values):
+                    await shell.GoToAsync(nameof(ShopReservationsPage));
+                    return true;
+
+                case "caisse.sante":
+                    await shell.GoToAsync(nameof(PosHealthPage));
                     return true;
 
                 case "documents.review" when Int("documentId") > 0:
