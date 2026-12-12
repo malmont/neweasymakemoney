@@ -233,7 +233,12 @@ public class AlertsViewModelTests
     [InlineData("reservations", """{"status":"confirmed"}""", false)]
     [InlineData("abonnements.messages", null, true)]
     [InlineData("groupe.invitations", null, true)]
-    [InlineData("equipe.feuilles", """{"week":"2026-12-07"}""", false)]
+    [InlineData("equipe.feuilles", """{"week":"2026-12-07"}""", true)]
+    [InlineData("equipe.feuilles", "[]", true)]
+    [InlineData("equipe.pointages", """{"date":"2026-12-08"}""", true)]
+    [InlineData("equipe.pointages", null, true)]
+    [InlineData("equipe.planning", """{"week":"2026-12-14"}""", true)]
+    [InlineData("equipe", """{"week":"2026-12-07"}""", true)]
     [InlineData("taux", null, false)]
     [InlineData(null, null, false)]
     public void CanOpen_MatchesTheNavigator(string? screen, string? parameters, bool expected)

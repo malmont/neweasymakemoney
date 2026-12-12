@@ -20,7 +20,8 @@ namespace Easymakemoney.Utilities
             {
                 "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
                     or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers"
-                    or "commandes.a_expedier" or "caisse.sante" or "groupe.invitations" or "abonnements.messages" => true,
+                    or "commandes.a_expedier" or "caisse.sante" or "groupe.invitations" or "abonnements.messages"
+                    or "equipe.feuilles" or "equipe.pointages" or "equipe.planning" or "equipe" => true,
                 "reservations" => IsPendingReservations(values),
                 "periode.budget" => Int("periodId") > 0,
                 "pertes.constat" => Int("id") > 0,
@@ -33,6 +34,10 @@ namespace Easymakemoney.Utilities
         /// <summary>L'écran des réservations ne montre que celles en attente : status absent ou « pending ».</summary>
         private static bool IsPendingReservations(JObject? values) =>
             values?.Value<string?>("status") is null or "pending";
+
+        /// <summary>« Page?Week=2026-12-07 » si la valeur est une date AAAA-MM-JJ ; sinon la page seule (semaine ou jour en cours).</summary>
+        public static string WithParameter(string page, string name, string? value) =>
+            Models.TeamTime.Day(value) is { } day ? $"{page}?{name}={Models.TeamTime.Iso(day)}" : page;
 
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
@@ -144,6 +149,23 @@ namespace Easymakemoney.Utilities
 
                 case "abonnements.messages":
                     await shell.GoToAsync(nameof(SubscriberThreadsPage));
+                    return true;
+
+                // Écrans Équipe : week = un lundi AAAA-MM-JJ, date = un jour ; absents, la semaine ou le jour en cours.
+                case "equipe.feuilles":
+                    await shell.GoToAsync(WithParameter(nameof(TeamTimesheetsPage), "Week", values?.Value<string?>("week")));
+                    return true;
+
+                case "equipe.pointages":
+                    await shell.GoToAsync(WithParameter(nameof(TeamClockPage), "Date", values?.Value<string?>("date")));
+                    return true;
+
+                case "equipe.planning":
+                    await shell.GoToAsync(WithParameter(nameof(TeamPlanningPage), "Week", values?.Value<string?>("week")));
+                    return true;
+
+                case "equipe":
+                    await shell.GoToAsync(WithParameter(nameof(TeamMailsPage), "Week", values?.Value<string?>("week")));
                     return true;
 
                 case "documents.review" when Int("documentId") > 0:

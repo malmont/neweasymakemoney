@@ -56,6 +56,10 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute(nameof(GroupInvitationsPage), typeof(GroupInvitationsPage));
 		Routing.RegisterRoute(nameof(SubscriberThreadsPage), typeof(SubscriberThreadsPage));
 		Routing.RegisterRoute(nameof(SubscriberThreadPage), typeof(SubscriberThreadPage));
+		Routing.RegisterRoute(nameof(TeamTimesheetsPage), typeof(TeamTimesheetsPage));
+		Routing.RegisterRoute(nameof(TeamClockPage), typeof(TeamClockPage));
+		Routing.RegisterRoute(nameof(TeamPlanningPage), typeof(TeamPlanningPage));
+		Routing.RegisterRoute(nameof(TeamMailsPage), typeof(TeamMailsPage));
 		Routing.RegisterRoute("YearStatisticsPage", typeof(YearStatisticsPage));
 		Routing.RegisterRoute("RentalStatisticsPage", typeof(RentalStatisticsPage));
 		Routing.RegisterRoute("RentalPromotionPage", typeof(RentalPromotionPage));

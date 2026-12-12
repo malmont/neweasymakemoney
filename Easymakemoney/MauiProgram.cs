@@ -158,6 +158,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<IPosHealthService, PosHealthService>();
 		builder.Services.AddTransient<IGroupInvitationService, GroupInvitationService>();
 		builder.Services.AddTransient<ISubscriberMessageService, SubscriberMessageService>();
+		builder.Services.AddTransient<ITeamScheduleService, TeamScheduleService>();
 		builder.Services.AddTransient<IPromotionService, PromotionService>();
 		builder.Services.AddTransient<IPreparationService, PreparationService>();
 		builder.Services.AddTransient<Easymakemoney.UseCase.DocumentUseCase.DocumentReaderUseCase>();
@@ -272,6 +273,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<GroupInvitationsPage>();
 		builder.Services.AddTransient<SubscriberThreadsPage>();
 		builder.Services.AddTransient<SubscriberThreadPage>();
+		builder.Services.AddTransient<TeamTimesheetsPage>();
+		builder.Services.AddTransient<TeamClockPage>();
+		builder.Services.AddTransient<TeamPlanningPage>();
+		builder.Services.AddTransient<TeamMailsPage>();
 		builder.Services.AddTransient<YearStatisticsPage>();
 		builder.Services.AddTransient<RentalStatisticsPage>();
 		builder.Services.AddTransient<RentalPromotionPage>();
@@ -355,6 +360,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<GroupInvitationsViewModel>();
 		builder.Services.AddTransient<SubscriberThreadsViewModel>();
 		builder.Services.AddTransient<SubscriberThreadViewModel>();
+		builder.Services.AddTransient<TeamTimesheetsViewModel>();
+		builder.Services.AddTransient<TeamClockViewModel>();
+		builder.Services.AddTransient<TeamPlanningViewModel>();
+		builder.Services.AddTransient<TeamMailsViewModel>();
 		builder.Services.AddTransient<YearStatisticsViewModel>();
 		builder.Services.AddTransient<RentalStatisticsViewModel>();
 		builder.Services.AddTransient<RentalPromotionViewModel>();

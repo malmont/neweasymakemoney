@@ -42,6 +42,7 @@
                 <components:UiTile Command="{Binding NavigateToLoansCommand}" Icon="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18" Title="Prêts" Text="Échéancier, restant dû et coût du crédit" />
                 <components:UiTile Command="{Binding NavigateToFiscalYearCommand}" Icon="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" Title="Exercice comptable" Text="Le mois où commence votre année de comptes" />
                 <components:UiTile Command="{Binding NavigateToPrevPlanCommand}" Icon="M4 19h16M6 16l4-5 3 3 5-7" Title="Mon plan" Text="Suivi des prévisions : il vous reste, ventes, rentabilité, puis-je dépenser ?" />
+                <components:UiTile Command="{Binding NavigateToTeamCommand}" Icon="M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 10a4 4 0 100-8 4 4 0 000 8zM21 20v-2a4 4 0 00-3-3.9M16 2.1a4 4 0 010 7.8" Title="Équipe" Text="Feuilles d'heures, pointages, planning et courriels" />
                 <components:UiTile Command="{Binding NavigateToTeamPresenceCommand}" Icon="M16 20v-2a4 4 0 00-8 0v2M12 12a4 4 0 100-8 4 4 0 000 8z" Title="Qui est là" Text="Les personnes pointées en ce moment dans la boutique" />
                 <components:UiTile Command="{Binding NavigateToTreasuryCommand}" Icon="M3 7h18v12H3zM3 11h18M7 15h4" Title="Trésorerie" Text="Solde du compte, échéances et projection sur 90 jours" />
                 <components:UiTile Command="{Binding NavigateToFraisDePortCommand}" Icon="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 100-4 2 2 0 000 4zM17 20a2 2 0 100-4 2 2 0 000 4z" Title="Frais de port" Text="Transport des commandes" />

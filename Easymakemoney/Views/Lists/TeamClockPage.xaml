@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             xmlns:handlers="clr-namespace:Easymakemoney.Handlers"
+             x:DataType="list:TeamClockViewModel"
+             x:Class="Easymakemoney.Views.Lists.TeamClockPage"
+             x:Name="Page"
+             Style="{StaticResource UiPage}"
+             Title="Pointages">
+
+    <ContentPage.Resources>
+        <Style x:Key="FormLabel" TargetType="Label">
+            <Setter Property="FontFamily" Value="InterMedium" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextColor" Value="{StaticResource UiTextSecondary}" />
+        </Style>
+        <Style x:Key="FormError" TargetType="Label">
+            <Setter Property="FontFamily" Value="Inter" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="#B91C1C" />
+        </Style>
+        <Style x:Key="FormField" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource UiSurface}" />
+            <Setter Property="Stroke" Value="{StaticResource UiBorder}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Pointages" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Button Text="‹" Command="{Binding PreviousDayCommand}" SemanticProperties.Description="Jour précédent" WidthRequest="44" HeightRequest="36" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{StaticResource UiTextPrimary}" />
+                    <Label Grid.Column="1" Text="{Binding DayTitle}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}"
+                           HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                    <Button Grid.Column="2" Text="›" Command="{Binding NextDayCommand}" SemanticProperties.Description="Jour suivant" WidthRequest="44" HeightRequest="36" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{Binding ToFixText}" FontFamily="InterSemiBold" FontSize="14" TextColor="#B91C1C" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding IsReadOnly}">
+                    <Label Text="{Binding ReadOnlyText}" Style="{StaticResource UiBody}" FontSize="13" TextColor="#B45309" />
+                </components:UiCard>
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+                <Label Text="Aucun pointage ce jour-là." Style="{StaticResource UiBody}" FontSize="14" IsVisible="{Binding IsEmpty}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sheets}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ClockSheetDay">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding NameText}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                        <Border Grid.Column="1" IsVisible="{Binding IsToFix}" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="#FEE2E2" Padding="8,3">
+                                            <Label Text="À corriger" FontFamily="InterSemiBold" FontSize="12" TextColor="#B91C1C" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Text="Aucun pointage." IsVisible="{Binding HasNoEvent}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Events}" Spacing="6">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ClockEvent">
+                                                <VerticalStackLayout Spacing="4">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                        <Label Text="{Binding TimeText}" FontFamily="InterBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
+                                                        <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                                            <Label Text="{Binding KindText}" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                                            <Label Text="{Binding StateText}" IsVisible="{Binding HasState}" Style="{StaticResource UiBody}" FontSize="12" />
+                                                        </VerticalStackLayout>
+                                                    </Grid>
+                                                    <HorizontalStackLayout Spacing="8" IsVisible="{Binding CanEdit}">
+                                                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding Path=BindingContext.CanWrite, Source={x:Reference Page}, x:DataType=ContentPage}">
+                                                            <Button Text="Corriger l'heure" HeightRequest="34" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="12" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{DynamicResource ThemePrimary}"
+                                                                    Command="{Binding Path=BindingContext.OpenCorrectCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                                    CommandParameter="{Binding .}" />
+                                                            <Button Text="Annuler ce pointage" HeightRequest="34" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="12" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{DynamicResource ThemePrimary}"
+                                                                    Command="{Binding Path=BindingContext.OpenCancelCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                                    CommandParameter="{Binding .}" />
+                                                        </HorizontalStackLayout>
+                                                    </HorizontalStackLayout>
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                    <Button Text="Ajouter un oubli" HeightRequest="34" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="12" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{DynamicResource ThemePrimary}" HorizontalOptions="Start"
+                                            IsVisible="{Binding Path=BindingContext.CanWrite, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                            Command="{Binding Path=BindingContext.OpenMissingCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                            CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Formulaire : corriger, annuler, ajouter un oubli -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsFormOpen}" BackgroundColor="#66000000">
+            <ScrollView VerticalOptions="End">
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" Margin="12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding FormTitle}" Style="{StaticResource UiTitle}" FontSize="16" />
+
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowKind}">
+                            <Label Text="Type de pointage" Style="{StaticResource FormLabel}" />
+                            <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
+                                <Picker ItemsSource="{Binding KindLabels}" SelectedIndex="{Binding KindIndex}" Title="Choisir"
+                                        FontFamily="Inter" FontSize="15" TextColor="{StaticResource UiTextPrimary}" BackgroundColor="Transparent" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowTime}">
+                            <Label Text="Heure (HH:MM, heure du magasin)" Style="{StaticResource FormLabel}" />
+                            <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
+                                <handlers:BorderlessEntry Text="{Binding TimeText}" Placeholder="08:30" MaxLength="5" FontFamily="Inter" FontSize="15"
+                                                          TextColor="{StaticResource UiTextPrimary}" PlaceholderColor="{StaticResource UiTextMuted}" />
+                            </Border>
+                            <Label Text="{Binding TimeError}" IsVisible="{Binding HasTimeError}" Style="{StaticResource FormError}" />
+                        </VerticalStackLayout>
+
+                        <Label Text="Motif (visible par l'employé)" Style="{StaticResource FormLabel}" />
+                        <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
+                            <handlers:BorderlessEntry Text="{Binding Reason}" Placeholder="Ex. : oubli de pointer à l'arrivée" MaxLength="200" FontFamily="Inter" FontSize="15"
+                                                      TextColor="{StaticResource UiTextPrimary}" PlaceholderColor="{StaticResource UiTextMuted}" />
+                        </Border>
+                        <Label Text="{Binding ReasonError}" IsVisible="{Binding HasReasonError}" Style="{StaticResource FormError}" />
+
+                        <Label Text="{Binding ValidationLossWarning}" FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+                        <Label Text="{Binding FormError}" IsVisible="{Binding HasFormError}" Style="{StaticResource FormError}" FontSize="13" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
+                            <Button Text="Fermer" Command="{Binding CloseFormCommand}" IsEnabled="{Binding IsIdle}" HeightRequest="44" CornerRadius="12"
+                                    FontFamily="InterSemiBold" FontSize="15" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                                    TextColor="{StaticResource UiTextPrimary}" />
+                            <Button Grid.Column="1" Text="Envoyer" Command="{Binding SubmitCommand}" IsEnabled="{Binding IsIdle}" HeightRequest="44" CornerRadius="12"
+                                    FontFamily="InterBold" FontSize="15" BackgroundColor="{DynamicResource ThemePrimary}" TextColor="{DynamicResource ThemeOnPrimary}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </components:UiCard>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentPage>
