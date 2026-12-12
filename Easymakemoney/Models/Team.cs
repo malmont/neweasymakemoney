@@ -235,8 +235,10 @@ namespace Easymakemoney.Models
         public string? State { get; init; }
         public string? LostReason { get; init; }
 
-        /// <summary>Une validation perdue (une correction a suivi) : state « lost », ou lostReason renseigné.</summary>
-        public bool IsLost => State is "lost" or "invalidated" || !string.IsNullOrWhiteSpace(LostReason);
+        /// <summary>state : validated, lost ou stale ; lost et stale sont à refaire (lostReason : correction, oubli ou stale).</summary>
+        public bool IsToRedo => State is "lost" or "stale";
+
+        public bool IsValidated => State == "validated";
 
         public static TimesheetValidation Read(JObject item) => new()
         {
@@ -264,6 +266,8 @@ namespace Easymakemoney.Models
         public int AbsentDays { get; init; }
         public int ToFixDays { get; init; }
         public List<TimesheetValidation> Validations { get; init; } = new();
+
+        public const string ToRedoText = "Validation à refaire (pointages modifiés)";
 
         public string NameText => (string.IsNullOrWhiteSpace(FirstName) ? "Sans prénom" : FirstName) + (Left ? " (a quitté l'équipe)" : string.Empty);
 
@@ -296,8 +300,8 @@ namespace Easymakemoney.Models
                 .FirstOrDefault();
             if (validation == null)
                 return "Semaine non validée";
-            if (validation.IsLost)
-                return "Validation perdue : à valider de nouveau";
+            if (validation.IsToRedo)
+                return ToRedoText;
             var at = TeamTime.Instant(validation.ValidatedAt);
             return at.Length > 0 ? $"Validée le {at}" : "Validée";
         }
@@ -475,48 +479,23 @@ namespace Easymakemoney.Models
     }
 
     /// <summary>
-    /// GET /api/site/equipe/pointages?du=&amp;au= : par fiche et par jour, la liste des pointages et consistent. La forme exacte n'étant
-    /// pas fixée, la lecture accepte { members|sheets: [{ memberId, firstName, days: [{ date, consistent, events|clocks|items }] }] },
-    /// une fiche sans days (date et pointages à plat), et { days: [{ date, members: [...] }] }.
+    /// GET /api/site/equipe/pointages?du=&amp;au= → { from, to, timezone, members: [{ memberId, firstName, days: [{ date,
+    /// events: [...], consistent }] }] } : une entrée par fiche et par jour.
     /// </summary>
     public static class TeamClock
     {
-        private static readonly string[] EventKeys = { "events", "clocks", "pointages", "items" };
+        public static List<ClockSheetDay> Read(JToken? json) =>
+            ((json as JObject)?["members"] as JArray)?.OfType<JObject>()
+                .SelectMany(member => (member["days"] as JArray)?.OfType<JObject>().Select(day => SheetDay(member, day)) ?? Enumerable.Empty<ClockSheetDay>())
+                .ToList() ?? new List<ClockSheetDay>();
 
-        public static List<ClockSheetDay> Read(JToken? json)
-        {
-            var result = new List<ClockSheetDay>();
-            if (json is not JObject root)
-                return result;
-
-            var members = root["members"] as JArray ?? root["sheets"] as JArray ?? root["fiches"] as JArray;
-            if (members != null)
-            {
-                foreach (var member in members.OfType<JObject>())
-                {
-                    if (member["days"] is JArray days)
-                        result.AddRange(days.OfType<JObject>().Select(day => SheetDay(member, day)));
-                    else
-                        result.Add(SheetDay(member, member));
-                }
-            }
-            else if (root["days"] is JArray days)
-            {
-                foreach (var day in days.OfType<JObject>())
-                    foreach (var member in (day["members"] as JArray ?? day["sheets"] as JArray ?? new JArray()).OfType<JObject>())
-                        result.Add(SheetDay(member, member, day));
-            }
-            return result;
-        }
-
-        private static ClockSheetDay SheetDay(JObject member, JObject day, JObject? outerDay = null) => new()
+        private static ClockSheetDay SheetDay(JObject member, JObject day) => new()
         {
             MemberId = InvoiceExtraction.Int(member["memberId"]) ?? 0,
             FirstName = InvoiceExtraction.Text(member["firstName"]) ?? string.Empty,
-            Date = TeamTime.Day(day["date"]) ?? TeamTime.Day(outerDay?["date"]),
+            Date = TeamTime.Day(day["date"]),
             Consistent = TileScreenDates.Bool(day["consistent"]) ?? true,
-            Events = EventKeys.Select(key => day[key] as JArray).FirstOrDefault(array => array != null)?
-                .OfType<JObject>().Select(ClockEvent.Read).Where(clock => clock.Id > 0).ToList() ?? new List<ClockEvent>(),
+            Events = (day["events"] as JArray)?.OfType<JObject>().Select(ClockEvent.Read).Where(clock => clock.Id > 0).ToList() ?? new List<ClockEvent>(),
         };
     }
 
@@ -659,7 +638,13 @@ namespace Easymakemoney.Models
             if (mail is not JObject value)
                 return "Publié, mais les courriels n'ont pas été programmés.";
 
-            var text = "Planning publié : les courriels sont programmés.";
+            var queued = InvoiceExtraction.Int(value["queued"]) ?? 0;
+            var text = queued switch
+            {
+                0 => "Planning publié : aucun courriel programmé.",
+                1 => "Planning publié : 1 courriel programmé.",
+                _ => $"Planning publié : {queued} courriels programmés.",
+            };
             var names = (value["noEmail"] as JArray)?.OfType<JObject>()
                 .Select(member => InvoiceExtraction.Text(member["firstName"])).OfType<string>().ToList() ?? new List<string>();
             return names.Count > 0 ? $"{text} Sans adresse : {string.Join(", ", names)}." : text;
@@ -677,6 +662,9 @@ namespace Easymakemoney.Models
         public string? LastStatus { get; init; }
         public string? LastAt { get; init; }
         public bool UpToDate { get; init; } = true;
+
+        /// <summary>Révision du planning reçue par le membre ; null s'il n'en a reçu aucune.</summary>
+        public int? ReceivedRevision { get; init; }
 
         public string NameText => (string.IsNullOrWhiteSpace(FirstName) ? "Sans prénom" : FirstName) + (Left ? " (a quitté l'équipe)" : string.Empty);
 
@@ -705,27 +693,41 @@ namespace Easymakemoney.Models
 
         public static PlanningMail Read(JObject item) => new()
         {
-            MemberId = InvoiceExtraction.Int(item["memberId"]) ?? InvoiceExtraction.Int(item["id"]) ?? 0,
+            MemberId = InvoiceExtraction.Int(item["memberId"]) ?? 0,
             FirstName = InvoiceExtraction.Text(item["firstName"]) ?? string.Empty,
             Left = TileScreenDates.Bool(item["left"]) == true,
-            LastStatus = InvoiceExtraction.Text(item["lastStatus"]) ?? InvoiceExtraction.Text(item["status"]),
+            LastStatus = InvoiceExtraction.Text(item["lastStatus"]),
             LastAt = InvoiceExtraction.Text(item["lastAt"]),
             UpToDate = TileScreenDates.Bool(item["upToDate"]) ?? true,
+            ReceivedRevision = InvoiceExtraction.Int(item["receivedRevision"]),
         };
+    }
 
-        /// <summary>
-        /// GET /api/site/equipe/semaines/&lt;lundi&gt;/courriels → { revision, members: [...] } ; le nom de la liste n'étant pas confirmé,
-        /// la lecture accepte aussi recipients, mails, items, ou un tableau à la racine.
-        /// </summary>
-        public static List<PlanningMail> ReadList(JToken? json)
+    /// <summary>
+    /// GET /api/site/equipe/semaines/&lt;lundi&gt;/courriels → { weekStart, revision, members: [...] }. Une semaine jamais publiée
+    /// donne revision 0 et members [] : « Semaine pas encore publiée ».
+    /// </summary>
+    public sealed class PlanningMails
+    {
+        public const string NotPublishedText = "Semaine pas encore publiée.";
+
+        public DateTime? WeekStart { get; init; }
+        public int Revision { get; init; }
+        public List<PlanningMail> Members { get; init; } = new();
+
+        public bool IsNeverPublished => Revision == 0 && Members.Count == 0;
+
+        public static PlanningMails Read(JToken? json)
         {
-            var items = json switch
+            if (json is not JObject root)
+                return new PlanningMails();
+            return new PlanningMails
             {
-                JObject root => root["members"] as JArray ?? root["recipients"] as JArray ?? root["mails"] as JArray ?? root["items"] as JArray,
-                JArray array => array,
-                _ => null,
+                WeekStart = TeamTime.Day(root["weekStart"]),
+                Revision = InvoiceExtraction.Int(root["revision"]) ?? 0,
+                Members = (root["members"] as JArray)?.OfType<JObject>().Select(PlanningMail.Read).Where(mail => mail.MemberId > 0).ToList()
+                    ?? new List<PlanningMail>(),
             };
-            return items?.OfType<JObject>().Select(Read).Where(mail => mail.MemberId > 0).ToList() ?? new List<PlanningMail>();
         }
     }
 }

@@ -65,11 +65,13 @@ public class TeamScreensTests
           ],
           "totals": { "plannedMinutes": 900, "workedMinutes": 438, "lateCount": 1, "lateMinutes": 12, "absentDays": 1, "toFixDays": 1 },
           "validations": [
-            { "validationId": 1, "from": "2026-11-30", "to": "2026-12-06", "workedMinutes": 2100, "validatedAt": "2026-12-07T10:00:00-05:00", "state": "valid" },
-            { "validationId": 2, "from": "2026-12-07", "to": "2026-12-13", "workedMinutes": 438, "validatedAt": "2026-12-14T09:05:00-05:00", "state": "valid" }
+            { "validationId": 1, "from": "2026-11-30", "to": "2026-12-06", "workedMinutes": 2100, "validatedAt": "2026-12-07T10:00:00-05:00", "state": "validated" },
+            { "validationId": 2, "from": "2026-12-07", "to": "2026-12-13", "workedMinutes": 438, "validatedAt": "2026-12-14T09:05:00-05:00", "state": "validated" }
           ] },
         { "memberId": 4, "firstName": "Marc", "left": true, "days": [], "totals": {},
-          "validations": [ { "validationId": 5, "from": "2026-12-07", "to": "2026-12-13", "state": "lost", "lostReason": "correction" } ] }
+          "validations": [ { "validationId": 5, "from": "2026-12-07", "to": "2026-12-13", "validatedAt": "2026-12-14T09:05:00-05:00", "state": "lost", "lostReason": "correction" } ] },
+        { "memberId": 6, "firstName": "Zoé", "left": false, "days": [], "totals": {},
+          "validations": [ { "validationId": 6, "from": "2026-12-07", "to": "2026-12-13", "validatedAt": "2026-12-14T09:05:00-05:00", "state": "stale", "lostReason": "stale" } ] }
       ]
     }
     """;
@@ -108,7 +110,19 @@ public class TeamScreensTests
         Assert.Equal("Marc (a quitté l'équipe)", marc.NameText);
         Assert.Equal("Prévu 0 min · Pointé 0 min", marc.TotalsText);
         Assert.False(marc.HasDetails);
-        Assert.Equal("Validation perdue : à valider de nouveau", marc.ValidationText(new DateTime(2026, 12, 7)));
+        Assert.Equal("Validation à refaire (pointages modifiés)", marc.ValidationText(new DateTime(2026, 12, 7)));
+    }
+
+    [Fact]
+    public void Timesheets_StaleValidation_IsToRedoToo()
+    {
+        var sheets = TeamTimesheets.Read(Root(TimesheetsJson));
+        var zoe = sheets.Members[2];
+
+        Assert.Equal("stale", zoe.Validations.Single().State);
+        Assert.True(zoe.Validations.Single().IsToRedo);
+        Assert.Equal(TimesheetMember.ToRedoText, zoe.ValidationText(new DateTime(2026, 12, 7)));
+        Assert.True(sheets.Members[0].Validations[1].IsValidated);
     }
 
     [Theory]
@@ -141,15 +155,15 @@ public class TeamScreensTests
 
     private const string ClockJson = """
     {
-      "from": "2026-12-08", "to": "2026-12-08",
+      "from": "2026-12-08", "to": "2026-12-08", "timezone": "America/Toronto",
       "members": [
         { "memberId": 3, "firstName": "Léa",
-          "days": [ { "date": "2026-12-08", "consistent": false,
+          "days": [ { "date": "2026-12-08",
             "events": [
               { "id": 70, "kind": "in", "at": "2026-12-08T09:12:00-05:00", "time": "09:12", "added": false, "corrected": true, "cancelled": false, "originalTime": "09:25" },
               { "id": 71, "kind": "break_start", "at": "2026-12-08T12:00:00-05:00", "time": "12:00", "added": true, "corrected": false, "cancelled": false },
-              { "id": 72, "kind": "out", "at": "2026-12-08T12:01:00-05:00", "time": "12:01", "added": false, "corrected": false, "cancelled": true }
-            ] } ] },
+              { "id": 72, "kind": "out", "at": "2026-12-08T12:01:00-05:00", "time": "12:01", "source": "terminal", "added": false, "corrected": false, "cancelled": true, "reason": "Doublon" }
+            ], "consistent": false } ] },
         { "memberId": 4, "firstName": "Marc", "days": [ { "date": "2026-12-08", "consistent": true, "events": [] } ] }
       ]
     }
@@ -176,15 +190,16 @@ public class TeamScreensTests
     }
 
     [Fact]
-    public void Clock_OtherShapes_AreTolerated()
+    public void Clock_ReadsOnlyTheConfirmedShape()
     {
-        var flat = TeamClock.Read(Root("""{ "members": [ { "memberId": 3, "firstName": "Léa", "date": "2026-12-08", "consistent": false, "clocks": [ { "id": 9, "kind": "out", "at": "2026-12-08T17:00:00-05:00" } ] } ] }"""));
-        var byDay = TeamClock.Read(Root("""{ "days": [ { "date": "2026-12-08", "members": [ { "memberId": 5, "firstName": "Zoé", "consistent": true, "events": [] } ] } ] }"""));
+        // La liste s'appelle events, et consistent est porté par le jour : les autres formes ne sont plus lues.
+        var otherName = TeamClock.Read(Root("""{ "members": [ { "memberId": 3, "firstName": "Léa", "days": [ { "date": "2026-12-08", "clocks": [ { "id": 9, "kind": "out" } ], "consistent": true } ] } ] }"""));
+        var byDay = TeamClock.Read(Root("""{ "days": [ { "date": "2026-12-08", "members": [ { "memberId": 5, "firstName": "Zoé", "events": [] } ] } ] }"""));
+        var noConsistent = TeamClock.Read(Root("""{ "members": [ { "memberId": 3, "firstName": "Léa", "days": [ { "date": "2026-12-08", "events": [] } ] } ] }"""));
 
-        Assert.Equal("17:00", flat.Single().Events.Single().TimeText);
-        Assert.True(flat.Single().IsToFix);
-        Assert.Equal(new DateTime(2026, 12, 8), byDay.Single().Date);
-        Assert.Equal("Zoé", byDay.Single().NameText);
+        Assert.Empty(otherName.Single().Events);
+        Assert.Empty(byDay);
+        Assert.False(noConsistent.Single().IsToFix);
         Assert.Empty(TeamClock.Read(Root("{}")));
     }
 
@@ -267,8 +282,10 @@ public class TeamScreensTests
     public void Planning_PublishMessages()
     {
         Assert.Equal("Publié, mais les courriels n'ont pas été programmés.", PlanningWeek.PublishMessage(Root("""{ "weekStart": "2026-12-14", "mail": null }""")));
-        Assert.Equal("Planning publié : les courriels sont programmés.", PlanningWeek.PublishMessage(Root("""{ "mail": { "queued": 4, "noEmail": [] } }""")));
-        Assert.Equal("Planning publié : les courriels sont programmés. Sans adresse : Léa, Marc.",
+        Assert.Equal("Planning publié : 4 courriels programmés.", PlanningWeek.PublishMessage(Root("""{ "mail": { "queued": 4, "noEmail": [] } }""")));
+        Assert.Equal("Planning publié : 1 courriel programmé.", PlanningWeek.PublishMessage(Root("""{ "mail": { "queued": 1, "noEmail": [] } }""")));
+        Assert.Equal("Planning publié : aucun courriel programmé.", PlanningWeek.PublishMessage(Root("""{ "mail": { "queued": 0, "noEmail": [] } }""")));
+        Assert.Equal("Planning publié : 2 courriels programmés. Sans adresse : Léa, Marc.",
             PlanningWeek.PublishMessage(Root("""{ "mail": { "queued": 2, "noEmail": [ { "firstName": "Léa" }, { "firstName": "Marc" } ] } }""")));
     }
 
@@ -277,15 +294,22 @@ public class TeamScreensTests
     [Fact]
     public void Mails_Read()
     {
-        var mails = PlanningMail.ReadList(Root("""
-            { "revision": 3, "members": [
-              { "memberId": 3, "firstName": "Léa", "left": false, "lastStatus": "failed", "lastAt": "2026-12-10T16:31:00-05:00", "upToDate": true },
+        var week = PlanningMails.Read(Root("""
+            { "weekStart": "2026-12-14", "revision": 3, "members": [
+              { "memberId": 3, "firstName": "Léa", "left": false, "lastStatus": "failed", "lastAt": "2026-12-10T16:31:00-05:00", "upToDate": true, "receivedRevision": null },
               { "memberId": 4, "firstName": "Marc", "left": false, "lastStatus": "sent", "lastAt": "2026-12-10T16:31:00-05:00", "upToDate": false },
               { "memberId": 5, "firstName": "Zoé", "left": false, "lastStatus": "sent", "upToDate": true },
               { "memberId": 6, "firstName": "Paul", "left": true, "lastStatus": "failed", "upToDate": false },
               { "memberId": 7, "firstName": "Ana", "lastStatus": "no_email", "upToDate": true },
-              { "memberId": 8, "firstName": "Eva", "lastStatus": "capped", "lastAt": null } ] }
+              { "memberId": 8, "firstName": "Eva", "lastStatus": "capped", "lastAt": null, "receivedRevision": 2 } ] }
             """));
+        var mails = week.Members;
+
+        Assert.Equal(new DateTime(2026, 12, 14), week.WeekStart);
+        Assert.Equal(3, week.Revision);
+        Assert.False(week.IsNeverPublished);
+        Assert.Null(mails[0].ReceivedRevision);
+        Assert.Equal(2, mails[5].ReceivedRevision);
 
         Assert.Equal("Échec de l'envoi", mails[0].StatusText);
         Assert.Equal("le 10 décembre à 16 h 31", mails[0].WhenText);
@@ -300,11 +324,14 @@ public class TeamScreensTests
     }
 
     [Fact]
-    public void Mails_OtherListNames_AreTolerated()
+    public void Mails_NeverPublishedWeek()
     {
-        Assert.Single(PlanningMail.ReadList(Root("""{ "recipients": [ { "memberId": 3, "firstName": "Léa", "lastStatus": "sent" } ] }""")));
-        Assert.Single(PlanningMail.ReadList(Root("""[ { "memberId": 3, "firstName": "Léa" } ]""")));
-        Assert.Empty(PlanningMail.ReadList(Root("{}")));
+        var week = PlanningMails.Read(Root("""{ "weekStart": "2026-12-21", "revision": 0, "members": [] }"""));
+
+        Assert.True(week.IsNeverPublished);
+        Assert.Empty(week.Members);
+        Assert.Equal("Semaine pas encore publiée.", PlanningMails.NotPublishedText);
+        Assert.True(PlanningMails.Read(null).IsNeverPublished);
     }
 
     // ── Erreurs ───────────────────────────────────────────────────────────

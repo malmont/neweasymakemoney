@@ -25,10 +25,15 @@ public class TeamViewModelsTests
             new ClockSheetDay { MemberId = 4, FirstName = "Marc", Date = new DateTime(2026, 12, 8), Consistent = false },
         };
         public PlanningWeek Week { get; set; } = new() { WeekStart = new DateTime(2026, 12, 14), Status = "draft", Revision = null };
-        public List<PlanningMail> Mails { get; set; } = new()
+        public PlanningMails Mails { get; set; } = new()
         {
-            new PlanningMail { MemberId = 3, FirstName = "Léa", LastStatus = "failed" },
-            new PlanningMail { MemberId = 4, FirstName = "Marc", LastStatus = "sent" },
+            WeekStart = new DateTime(2026, 12, 14),
+            Revision = 2,
+            Members = new()
+            {
+                new PlanningMail { MemberId = 3, FirstName = "Léa", LastStatus = "failed" },
+                new PlanningMail { MemberId = 4, FirstName = "Marc", LastStatus = "sent" },
+            },
         };
         public Exception? LoadError { get; set; }
         public Exception? ActionError { get; set; }
@@ -74,9 +79,9 @@ public class TeamViewModelsTests
         }
 
         public Task<string> PublishWeekAsync(DateTime weekStart, int revision) =>
-            Act($"publier {TeamTime.Iso(weekStart)} {revision}", "Planning publié : les courriels sont programmés.");
+            Act($"publier {TeamTime.Iso(weekStart)} {revision}", "Planning publié : 3 courriels programmés.");
 
-        public Task<List<PlanningMail>> GetMailsAsync(DateTime monday)
+        public Task<PlanningMails> GetMailsAsync(DateTime monday)
         {
             WeeksRead.Add(monday);
             return Load(Mails);
@@ -324,7 +329,7 @@ public class TeamViewModelsTests
         Assert.Equal(new[] { "publier 2026-12-14 0" }, service.Calls);
         Assert.Equal("Brouillon", vm.StatusText);
         Assert.Equal(7, vm.Days.Count);
-        Assert.Equal(new[] { "Planning publié : les courriels sont programmés." }, dialogs.ShownInfos);
+        Assert.Equal(new[] { "Planning publié : 3 courriels programmés." }, dialogs.ShownInfos);
         Assert.Equal(new DateTime(2026, 12, 14), service.WeeksRead[1]);
     }
 
@@ -398,5 +403,20 @@ public class TeamViewModelsTests
 
         Assert.Equal(new[] { "Limite atteinte : 3 envois par employé et par jour." }, dialogs.ShownInfos);
         Assert.Equal(new DateTime(2026, 12, 14), service.WeeksRead[0]);
+    }
+
+    [Fact]
+    public async Task Mails_NeverPublished_SaysSo()
+    {
+        var service = new FakeTeam { Mails = new PlanningMails { WeekStart = new DateTime(2026, 12, 21), Revision = 0 } };
+        var vm = Create<TeamMailsViewModel>(service, new FakeDialogService());
+        vm.SetWeek("2026-12-21");
+
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsNotPublished);
+        Assert.False(vm.IsEmpty);
+        Assert.Equal("Semaine pas encore publiée.", vm.NotPublishedText);
+        Assert.Empty(vm.Members);
     }
 }

@@ -33,7 +33,7 @@ namespace Easymakemoney.Services
         Task<string> PublishWeekAsync(DateTime weekStart, int revision);
 
         /// <summary>GET semaines/&lt;lundi&gt;/courriels.</summary>
-        Task<List<PlanningMail>> GetMailsAsync(DateTime monday);
+        Task<PlanningMails> GetMailsAsync(DateTime monday);
 
         /// <summary>POST membres/{memberId}/courriel { week } → 202 { status }.</summary>
         Task ResendMailAsync(int memberId, DateTime weekStart);
@@ -78,8 +78,8 @@ namespace Easymakemoney.Services
         public async Task<string> PublishWeekAsync(DateTime weekStart, int revision) =>
             PlanningWeek.PublishMessage(await PostAsync($"{Base}/semaines/{TeamTime.Iso(weekStart)}/publier", new Dictionary<string, int> { ["revision"] = revision }));
 
-        public async Task<List<PlanningMail>> GetMailsAsync(DateTime monday) =>
-            PlanningMail.ReadList(await GetAsync($"{Base}/semaines/{TeamTime.Iso(monday)}/courriels"));
+        public async Task<PlanningMails> GetMailsAsync(DateTime monday) =>
+            PlanningMails.Read(await GetAsync($"{Base}/semaines/{TeamTime.Iso(monday)}/courriels"));
 
         public Task ResendMailAsync(int memberId, DateTime weekStart) =>
             PostAsync($"{Base}/membres/{memberId}/courriel", new Dictionary<string, string> { ["week"] = TeamTime.Iso(weekStart) });

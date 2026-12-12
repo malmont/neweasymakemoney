@@ -646,6 +646,12 @@ namespace Easymakemoney.ViewModels.Lists
     {
         public const string ResentText = "Courriel renvoyé.";
 
+        public string NotPublishedText => PlanningMails.NotPublishedText;
+
+        /// <summary>Semaine jamais publiée (revision 0, aucun membre) : « Semaine pas encore publiée ».</summary>
+        [ObservableProperty]
+        private bool _isNotPublished;
+
         public TeamMailsViewModel(ITeamScheduleService service, IDialogService dialogService) : base(service, dialogService)
         {
         }
@@ -669,15 +675,17 @@ namespace Easymakemoney.ViewModels.Lists
                 Monday = TeamTime.Monday(Today());
             var mails = await Service.GetMailsAsync(Monday);
             Members.Clear();
-            foreach (var mail in mails)
+            foreach (var mail in mails.Members)
                 Members.Add(mail);
-            IsEmpty = Members.Count == 0;
+            IsNotPublished = mails.IsNeverPublished;
+            IsEmpty = Members.Count == 0 && !IsNotPublished;
         }
 
         protected override void ClearContent()
         {
             Members.Clear();
             IsEmpty = false;
+            IsNotPublished = false;
         }
 
         [RelayCommand]
