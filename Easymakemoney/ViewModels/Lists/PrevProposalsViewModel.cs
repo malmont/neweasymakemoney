@@ -114,8 +114,7 @@ namespace Easymakemoney.ViewModels.Lists
                 var response = await _prevService.ProposeAsync(Inputs);
                 var currency = SiteCurrency.CurrentCurrency;
                 Scenarios.Clear();
-                // Les trois hypothèses, puis « Trésorerie sûre » et « Assez de stock » quand le serveur les donne.
-                foreach (var scenario in response.scenarios.Concat(PrevProposalRules.Candidates(response)))
+                foreach (var scenario in response.scenarios)
                 {
                     scenario.Currency = currency;
                     Scenarios.Add(scenario);

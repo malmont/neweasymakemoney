@@ -4,7 +4,7 @@ namespace Easymakemoney.Components;
 
 /// <summary>
 /// Petite pastille du plan posée au-dessus d'un compteur : symbole + libellé servi, couleur de l'état (jamais la couleur seule).
-/// Cachée sans pastille ; un appui lance Command avec la pastille en paramètre.
+/// Cachée sans pastille ; un appui lance Command (facultatif) avec la pastille en paramètre.
 /// </summary>
 public class PlanBadgeView : Border
 {
@@ -63,7 +63,7 @@ public class PlanBadgeView : Border
         _label.Text = badge.Text;
         _label.TextColor = badge.StateColor;
         Stroke = badge.StateColor;
-        SemanticProperties.SetDescription(this, $"Suivi du plan : {badge.Label}");
-        SemanticProperties.SetHint(this, badge.ReasonText != null ? "Afficher l'explication" : "Aller au suivi du plan");
+        SemanticProperties.SetDescription(this, badge.Label);
+        SemanticProperties.SetHint(this, badge.ReasonText != null ? "Afficher l'explication" : string.Empty);
     }
 }

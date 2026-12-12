@@ -380,16 +380,7 @@ public class PrevProposalsViewModelTests : IDisposable
         Assert.True(condition());
     }
 
-    private static string Candidate(string? key, string hash) =>
-        $$"""
-        {
-          {{(key == null ? string.Empty : $"\"key\": \"{key}\",")}}
-          "inputs": { "from": "2026-12-03", "months": 3, "purchases": 20000 },
-          "simulation": { "from": "2026-12-03", "to": "2027-03-02", "months": [], "caveats": ["TARGET_EXCEEDS_STOCK"], "previewHash": "{{hash}}" }
-        }
-        """;
-
-    private static PrevProposalResponse WithCandidates(Action<JObject> change)
+    private static PrevProposalResponse Changed(Action<JObject> change)
     {
         var json = JObject.Parse(ProposalJson);
         change(json);
@@ -397,62 +388,55 @@ public class PrevProposalsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Candidates_Absent_NothingChanges()
+    public void CandidateBadges_Absent_NoBadge()
     {
         var response = JsonConvert.DeserializeObject<PrevProposalResponse>(ProposalJson)!;
 
-        Assert.Empty(PrevProposalRules.Candidates(response));
+        Assert.All(response.scenarios, scenario =>
+        {
+            Assert.Null(scenario.CashSafeBadge);
+            Assert.Null(scenario.EnoughStockBadge);
+        });
         Assert.Empty(PrevProposalRules.Caveats(response));
     }
 
     [Fact]
-    public void Candidates_RootObject_AreReadInDisplayOrder_DatesKept()
+    public void CandidateBadges_TrueIsGreen_FalseIsOrange_NullHasNoBadge()
     {
-        var response = WithCandidates(json => json["candidates"] = JObject.Parse(
-            $$"""{ "enoughStock": {{Candidate(null, "hash-stock")}}, "cashSafe": {{Candidate(null, "hash-cash")}}, "autre": {{Candidate(null, "x")}} }"""));
-
-        var candidates = PrevProposalRules.Candidates(response);
-
-        Assert.Equal(["cashSafe", "enoughStock"], candidates.Select(candidate => candidate.key));
-        Assert.Equal(["Trésorerie sûre", "Assez de stock"], candidates.Select(candidate => candidate.Title));
-        Assert.Contains("seuil", candidates[0].Description);
-        Assert.Contains("+ 20 %", candidates[1].Description);
-        Assert.All(candidates, candidate => Assert.True(candidate.CanChoose));
-        Assert.Equal(JTokenType.String, candidates[0].inputs!["from"]!.Type);
-        Assert.Equal("2026-12-03", (string?)candidates[0].inputs!["from"]);
-    }
-
-    [Fact]
-    public void Candidates_RootArray_WithKeys_UnknownAndMalformedIgnored()
-    {
-        var response = WithCandidates(json => json["candidates"] = JArray.Parse(
-            $$"""[ {{Candidate("cashSafe", "hash-cash")}}, {{Candidate("inconnu", "x")}}, {{Candidate(null, "sans-cle")}}, "texte", { "key": "enoughStock", "simulation": "illisible" } ]"""));
-
-        var candidate = Assert.Single(PrevProposalRules.Candidates(response));
-
-        Assert.Equal("cashSafe", candidate.key);
-        Assert.Equal("hash-cash", candidate.simulation!.previewHash);
-    }
-
-    [Fact]
-    public void Candidates_PerScenario_FirstFoundWins()
-    {
-        var response = WithCandidates(json =>
+        var response = Changed(json =>
         {
-            json["scenarios"]![0]!["candidates"] = JObject.Parse($$"""{ "cashSafe": {{Candidate(null, "hash-cash-1")}} }""");
-            json["scenarios"]![1]!["candidates"] = JArray.Parse(
-                $$"""[ {{Candidate("cashSafe", "hash-cash-2")}}, {{Candidate("enoughStock", "hash-stock")}} ]""");
+            json["scenarios"]![0]!["candidates"] = JObject.Parse("""{ "cashSafe": true, "enoughStock": false }""");
+            json["scenarios"]![1]!["candidates"] = JObject.Parse("""{ "cashSafe": null, "enoughStock": true }""");
         });
+        var strong = response.scenarios[0];
+        var cautious = response.scenarios[1];
 
-        var candidates = PrevProposalRules.Candidates(response);
+        Assert.Equal(("✓ Trésorerie sûre : oui", "on_track"), (strong.CashSafeBadge!.Text, strong.CashSafeBadge.State));
+        Assert.Equal(PrevRules.BadgeColor("on_track"), strong.CashSafeBadge.StateColor);
+        Assert.Equal(("! Assez de stock : non", "watch"), (strong.EnoughStockBadge!.Text, strong.EnoughStockBadge.State));
+        Assert.Equal(PrevRules.BadgeColor("watch"), strong.EnoughStockBadge.StateColor);
+        Assert.Null(cautious.CashSafeBadge);
+        Assert.Equal("✓ Assez de stock : oui", cautious.EnoughStockBadge!.Text);
+    }
 
-        Assert.Equal(["hash-cash-1", "hash-stock"], candidates.Select(candidate => candidate.simulation!.previewHash));
+    [Theory]
+    [InlineData("""[true, false]""")]
+    [InlineData("""{ "cashSafe": "oui", "enoughStock": 1 }""")]
+    [InlineData("\"texte\"")]
+    [InlineData("null")]
+    public void CandidateBadges_UnreadableShape_NoBadge(string candidates)
+    {
+        var response = Changed(json => json["scenarios"]![0]!["candidates"] = JToken.Parse(candidates));
+
+        Assert.Null(response.scenarios[0].CashSafeBadge);
+        Assert.Null(response.scenarios[0].EnoughStockBadge);
+        Assert.Equal(2, response.scenarios.Count);
     }
 
     [Fact]
     public void Caveats_NewCodes_AreTranslated_WithoutDuplicates_OtherCodesLeftOut()
     {
-        var response = WithCandidates(json =>
+        var response = Changed(json =>
         {
             json["caveats"] = new JArray("TAXES_ESTIMATED", "ESTIMATES", "UNKNOWN_COST", 12);
             json["scenarios"]![0]!["simulation"]!["caveats"] = new JArray("UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_EXCLUDED", "TARGET_EXCEEDS_STOCK");
@@ -469,29 +453,45 @@ public class PrevProposalsViewModelTests : IDisposable
     [Fact]
     public void Caveats_UnexpectedShape_IsIgnored()
     {
-        var response = WithCandidates(json => json["caveats"] = new JObject { ["code"] = "TAXES_ESTIMATED" });
+        var response = Changed(json => json["caveats"] = new JObject { ["code"] = "TAXES_ESTIMATED" });
 
         Assert.Empty(PrevProposalRules.Caveats(response));
     }
 
     [Fact]
-    public async Task Propose_WithCandidates_ShowsThemAfterTheThree_AndTheyAreChosenLikeTheOthers()
+    public async Task Propose_WithCandidates_KeepsTheScenarios_BadgesOnTheCards_ShowsTheCaveats()
     {
-        _service.Proposal = WithCandidates(json => json["candidates"] = JObject.Parse(
-            $$"""{ "cashSafe": {{Candidate(null, "hash-cash")}}, "enoughStock": {{Candidate(null, "hash-stock")}} }"""));
+        _service.Proposal = Changed(json =>
+        {
+            json["scenarios"]![0]!["candidates"] = JObject.Parse("""{ "cashSafe": false, "enoughStock": true }""");
+            json["scenarios"]![1]!["simulation"]!["caveats"] = new JArray("TARGET_EXCEEDS_STOCK");
+        });
         var vm = await ProposedAsync();
 
-        Assert.Equal(["strong", "cautious", "cashSafe", "enoughStock"], vm.Scenarios.Select(scenario => scenario.key));
-        Assert.All(vm.Scenarios, scenario => Assert.Equal("EUR", scenario.Currency));
+        Assert.Equal(["strong", "cautious"], vm.Scenarios.Select(scenario => scenario.key));
+        Assert.Equal("! Trésorerie sûre : non", vm.Scenarios[0].CashSafeBadge?.Text);
         Assert.True(vm.HasCaveats);
         Assert.Equal([PrevRules.CaveatText("TARGET_EXCEEDS_STOCK")], vm.Caveats);
 
-        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[2]);
-
-        Assert.Contains("Trésorerie sûre", _dialog.ConfirmCalls.Single().Message);
+        // Le choix reste celui d'un scénario : ses entrées et son previewHash, rien des repères.
+        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[0]);
         var body = Assert.Single(_service.ValidateBodies);
-        Assert.Equal("hash-cash", (string?)body["previewHash"]);
-        Assert.Equal("2026-12-03", (string?)body["from"]);
+        Assert.Equal("hash-strong", (string?)body["previewHash"]);
+        Assert.Null(body["candidates"]);
+    }
+
+    [Fact]
+    public async Task Choose_PreviewChanged_KeepsTheBadges()
+    {
+        _service.Proposal = Changed(json => json["scenarios"]![0]!["candidates"] = JObject.Parse("""{ "cashSafe": true, "enoughStock": true }"""));
+        var vm = await ProposedAsync();
+        _service.ValidateExceptions.Enqueue(Refusal("PREVIEW_CHANGED", HttpStatusCode.Conflict,
+            JObject.Parse("""{ "code": "PREVIEW_CHANGED", "simulation": { "from": "2026-12-03", "to": "2027-03-02", "months": [], "caveats": [], "previewHash": "hash-new" } }""")));
+
+        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[0]);
+
+        Assert.Equal("hash-new", vm.Scenarios[0].simulation!.previewHash);
+        Assert.NotNull(vm.Scenarios[0].CashSafeBadge);
     }
 
     [Fact]

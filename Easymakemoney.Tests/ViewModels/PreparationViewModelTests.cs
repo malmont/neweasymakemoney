@@ -115,7 +115,9 @@ public class PreparationViewModelTests : IDisposable
 
         var body = PrevProposalRules.ProposeBody(PreparationRules.ToInputs(_service.ShortcutResult));
 
-        Assert.Equal("""{"locale":"fr","startDate":"2027-01-01","months":3,"salesMethod":"average"}""", JsonConvert.SerializeObject(body));
+        Assert.Equal("""{"locale":"fr","inputs":{"startDate":"2027-01-01","months":3,"salesMethod":"average"}}""", JsonConvert.SerializeObject(body));
+        Assert.Equal("""{"locale":"fr","inputs":{"months":2}}""", JsonConvert.SerializeObject(PrevProposalRules.ProposeBody(new PrevProposalInputs { Months = 2 })));
+        Assert.Equal("""{"locale":"fr"}""", JsonConvert.SerializeObject(PrevProposalRules.ProposeBody(new PrevProposalInputs { RecommendedMethod = "pace" })));
     }
 
     [Fact]

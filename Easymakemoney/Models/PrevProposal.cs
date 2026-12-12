@@ -14,10 +14,6 @@ namespace Easymakemoney.Models
         public List<PrevScenario> scenarios { get; set; } = new();
         public PrevCommentaryRef? commentary { get; set; }
 
-        /// <summary>Propositions en plus (cashSafe, enoughStock), objet ou tableau ; lues par PrevProposalRules.Candidates.</summary>
-        [JsonConverter(typeof(RawJTokenConverter))]
-        public JToken? candidates { get; set; }
-
         /// <summary>Mises en garde générales (codes), forme libre ; lues par PrevProposalRules.Caveats.</summary>
         [JsonConverter(typeof(RawJTokenConverter))]
         public JToken? caveats { get; set; }
@@ -69,7 +65,10 @@ namespace Easymakemoney.Models
 
         public PrevSimulation? simulation { get; set; }
 
-        /// <summary>Propositions en plus servies dans le scénario (même lecture que celles de la racine).</summary>
+        /// <summary>
+        /// Deux repères du serveur sur le scénario : {"cashSafe": true|false|null, "enoughStock": true|false}. Gardé brut et
+        /// lu par PrevProposalRules.CandidateBadge : une forme absente ou illisible ne donne aucune pastille.
+        /// </summary>
         [JsonConverter(typeof(RawJTokenConverter))]
         public JToken? candidates { get; set; }
 
@@ -78,10 +77,11 @@ namespace Easymakemoney.Models
 
         public string Title => PrevProposalRules.ScenarioTitle(key);
 
-        /// <summary>Ce que fait une proposition en plus (« Trésorerie sûre », « Assez de stock ») ; vide pour les trois hypothèses.</summary>
-        public string Description => PrevProposalRules.ScenarioDescription(key);
+        /// <summary>« Trésorerie sûre » : vert si oui, orange si non ; aucune pastille sans solde de trésorerie (null).</summary>
+        public PrevBadge? CashSafeBadge => PrevProposalRules.CandidateBadge(candidates, "cashSafe");
 
-        public bool HasDescription => Description.Length > 0;
+        /// <summary>« Assez de stock » : vert si oui, orange si non.</summary>
+        public PrevBadge? EnoughStockBadge => PrevProposalRules.CandidateBadge(candidates, "enoughStock");
 
         public string BoundsText => bounds == null
             ? string.Empty
@@ -275,20 +275,8 @@ namespace Easymakemoney.Models
             "strong" => "Hypothèse forte",
             "medium" => "Hypothèse moyenne",
             "cautious" => "Hypothèse prudente",
-            "cashSafe" => "Trésorerie sûre",
-            "enoughStock" => "Assez de stock",
             _ => "Autre hypothèse",
         };
-
-        public static string ScenarioDescription(string? key) => key switch
-        {
-            "cashSafe" => "Achats réduits pour rester au-dessus du seuil de trésorerie.",
-            "enoughStock" => "Assez de stock pour les ventes visées : stock disponible + 20 %.",
-            _ => string.Empty,
-        };
-
-        /// <summary>Propositions en plus reconnues, dans l'ordre d'affichage.</summary>
-        public static readonly IReadOnlyList<string> CandidateKeys = new[] { "cashSafe", "enoughStock" };
 
         /// <summary>Codes de mises en garde montrés sur l'écran des budgets proposés.</summary>
         public static readonly IReadOnlyList<string> ShownCaveats = new[]
@@ -296,85 +284,52 @@ namespace Easymakemoney.Models
             "TARGET_EXCEEDS_STOCK", "UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_ESTIMATED", "TAXES_EXCLUDED",
         };
 
-        /// <summary>Corps de POST gestion/prev/propositions : la langue, plus les entrées du raccourci quand il y en a.</summary>
+        /// <summary>
+        /// Corps de POST gestion/prev/propositions : la langue à la racine ; les entrées du raccourci dans un objet « inputs »,
+        /// seulement quand il y en a (sinon le serveur part du plan suivi ou de ses valeurs par défaut).
+        /// </summary>
         public static Dictionary<string, object> ProposeBody(PrevProposalInputs? inputs)
         {
             var body = new Dictionary<string, object> { ["locale"] = "fr" };
+            var values = new Dictionary<string, object>();
             if (inputs?.StartDate is { } start)
-                body["startDate"] = start;
+                values["startDate"] = start;
             if (inputs?.Months is { } months)
-                body["months"] = months;
+                values["months"] = months;
             if (inputs?.SalesMethod is { } method)
-                body["salesMethod"] = method;
+                values["salesMethod"] = method;
+            if (values.Count > 0)
+                body["inputs"] = values;
             return body;
         }
 
         /// <summary>
-        /// Propositions « Trésorerie sûre » et « Assez de stock », lues avec tolérance : objet indexé par clé ou tableau
-        /// d'objets portant « key », à la racine puis dans chaque scénario. La première trouvée pour une clé l'emporte ;
-        /// une clé inconnue ou une forme illisible est ignorée. Aucune : liste vide, rien ne change.
+        /// Pastille d'un repère du scénario (cashSafe, enoughStock) : true = vert « … : oui », false = orange « … : non » ;
+        /// null, absent ou d'une autre forme = pas de pastille.
         /// </summary>
-        public static List<PrevScenario> Candidates(PrevProposalResponse response)
+        public static PrevBadge? CandidateBadge(JToken? candidates, string key)
         {
-            var found = new Dictionary<string, PrevScenario>();
-            foreach (var source in new[] { response.candidates }.Concat(response.scenarios.Select(scenario => scenario.candidates)))
-            {
-                foreach (var (key, value) in CandidateEntries(source))
-                {
-                    if (!CandidateKeys.Contains(key) || found.ContainsKey(key))
-                        continue;
-                    if (ReadCandidate(key, value) is { } candidate)
-                        found[key] = candidate;
-                }
-            }
-
-            return CandidateKeys.Where(found.ContainsKey).Select(key => found[key]).ToList();
-        }
-
-        private static IEnumerable<(string Key, JObject Value)> CandidateEntries(JToken? source)
-        {
-            switch (source)
-            {
-                case JObject byKey:
-                    foreach (var property in byKey.Properties())
-                        if (property.Value is JObject value)
-                            yield return (property.Name, value);
-                    break;
-                case JArray list:
-                    foreach (var item in list.OfType<JObject>())
-                        if (item["key"] is JValue { Type: JTokenType.String } key)
-                            yield return (key.Value<string>()!, item);
-                    break;
-            }
-        }
-
-        private static PrevScenario? ReadCandidate(string key, JObject value)
-        {
-            try
-            {
-                var serializer = JsonSerializer.Create(new JsonSerializerSettings { DateParseHandling = DateParseHandling.None });
-                var candidate = value.ToObject<PrevScenario>(serializer);
-                if (candidate == null)
-                    return null;
-                candidate.key = key;
-                candidate.candidates = null;
-                return candidate;
-            }
-            catch (JsonException)
-            {
+            if (candidates is not JObject values || values[key] is not JValue { Type: JTokenType.Boolean } flag)
                 return null;
-            }
+
+            var yes = flag.Value<bool>();
+            var name = key == "cashSafe" ? "Trésorerie sûre" : "Assez de stock";
+            return new PrevBadge
+            {
+                Key = key,
+                state = yes ? "on_track" : "watch",
+                label = $"{name} : {(yes ? "oui" : "non")}",
+            };
         }
 
         /// <summary>
-        /// Mises en garde à montrer (ShownCaveats) : celles de la racine, de chaque scénario et des propositions en plus,
-        /// en clair, sans doublon. Une forme inattendue est ignorée.
+        /// Mises en garde à montrer (ShownCaveats) : celles de la racine et de chaque scénario, en clair, sans doublon.
+        /// Une forme inattendue est ignorée.
         /// </summary>
         public static List<string> Caveats(PrevProposalResponse response)
         {
             var codes = Codes(response.caveats)
-                .Concat(response.scenarios.Concat(Candidates(response))
-                    .SelectMany(scenario => scenario.simulation?.caveats ?? new List<string>()));
+                .Concat(response.scenarios.SelectMany(scenario => scenario.simulation?.caveats ?? new List<string>()));
             return codes
                 .Where(code => ShownCaveats.Contains(code))
                 .Distinct()

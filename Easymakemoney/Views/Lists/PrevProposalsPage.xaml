@@ -74,14 +74,17 @@
                     </VerticalStackLayout>
                 </components:UiCard>
 
-                <!-- Les trois scénarios, puis les propositions en plus (trésorerie sûre, assez de stock) -->
+                <!-- Les trois scénarios, avec leurs repères « Trésorerie sûre » et « Assez de stock » -->
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Scenarios}" Spacing="12">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="models:PrevScenario">
                             <components:UiCard Style="{StaticResource UiCard}" Padding="16">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Title}" Style="{StaticResource UiTitle}" FontSize="17" />
-                                    <Label Text="{Binding Description}" IsVisible="{Binding HasDescription}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <HorizontalStackLayout Spacing="6">
+                                        <components:PlanBadgeView Badge="{Binding CashSafeBadge}" />
+                                        <components:PlanBadgeView Badge="{Binding EnoughStockBadge}" />
+                                    </HorizontalStackLayout>
                                     <Label Text="{Binding BoundsText}" Style="{StaticResource UiBody}" FontSize="12" />
                                     <Label Text="{Binding PeriodText}" Style="{StaticResource UiBody}" FontSize="12" />
                                     <Label Text="{Binding SalesText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
