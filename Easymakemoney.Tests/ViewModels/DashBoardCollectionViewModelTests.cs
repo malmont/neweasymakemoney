@@ -4,6 +4,7 @@ using Easymakemoney.Models;
 using Easymakemoney.Models.Api;
 using Easymakemoney.Services.Api;
 using Easymakemoney.Tests.Fakes;
+using Easymakemoney.Tests.Models;
 using Easymakemoney.UseCase.CollectionCloseUseCase;
 using Easymakemoney.UseCase.DashBoardCollectionUseCase;
 using Easymakemoney.UseCase.ListCollectionUsecase;
@@ -50,13 +51,21 @@ public sealed class DashBoardCollectionViewModelTests : IDisposable
         FakePeriodResultService ResultService,
         FakePeriodService PeriodService,
         FakeDialogService Dialog,
-        List<string> Routes) Create()
+        List<string> Routes) Create() => Create(new FakeListCollectionService());
+
+    private static (
+        DashBoardCollectionViewModel ViewModel,
+        FakeDashBoardCollectionService DashService,
+        FakeCollectionCloseService CloseService,
+        FakePeriodResultService ResultService,
+        FakePeriodService PeriodService,
+        FakeDialogService Dialog,
+        List<string> Routes) Create(FakeListCollectionService collectionService)
     {
         var dashService = new FakeDashBoardCollectionService();
         var closeService = new FakeCollectionCloseService();
         var resultService = new FakePeriodResultService();
         var periodService = new FakePeriodService();
-        var collectionService = new FakeListCollectionService();
         var dialog = new FakeDialogService();
         var routes = new List<string>();
 
@@ -246,5 +255,180 @@ public sealed class DashBoardCollectionViewModelTests : IDisposable
         Assert.Single(periodService.UpdateBudgetCalls);
         Assert.Equal((8, 150_050L), periodService.UpdateBudgetCalls[0]);
         Assert.Equal(new[] { 8 }, dashService.RequestedIds);
+    }
+
+    private static PeriodResult ResultWithFixedCosts(bool fixedCosts) => new()
+    {
+        result = new PeriodTotals { net = 12_000, netAfterFixed = fixedCosts ? 2_000 : null },
+        fixedCosts = fixedCosts ? new PeriodFixedCosts { total = 10_000 } : null
+    };
+
+    private static Easymakemoney.Models.DashbordCollection.DashBoardCollection DashboardWithPlan(Newtonsoft.Json.Linq.JToken? plan)
+    {
+        var dashboard = FakeDashBoardCollectionService.CreateSample();
+        dashboard.plan = plan;
+        return dashboard;
+    }
+
+    [Fact]
+    public async Task Plan_Null_NothingChanges_NoBadges_NoFollowUp()
+    {
+        var (vm, _, _, _, _, _, _) = Create();
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.Null(vm.PlanTracking);
+        Assert.False(vm.PlanFollowUp.HasTracking);
+        Assert.Null(vm.SalesBadge);
+        Assert.Null(vm.ResultBadge);
+        Assert.Null(vm.ResultAfterFixedBadge);
+        Assert.Null(vm.PurchasesBadge);
+        Assert.Null(vm.NotesBadge);
+        Assert.Null(vm.ShippingBadge);
+    }
+
+    [Fact]
+    public async Task Plan_PeriodNotInPlan_NothingIsShown()
+    {
+        var (vm, dashService, _, _, _, _, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(Newtonsoft.Json.Linq.JObject.Parse(
+            """{ "plan": { "id": 1, "version": 1 }, "period": { "id": 8 }, "reason": "PERIOD_NOT_IN_PLAN", "color": "none", "badges": { "sales": { "state": "watch", "label": "x" } } }"""));
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.Null(vm.PlanTracking);
+        Assert.Null(vm.SalesBadge);
+        Assert.False(vm.PlanFollowUp.HasTracking);
+    }
+
+    [Fact]
+    public async Task Plan_Badges_GoOnTheirCounters_ProfitabilityOnTheNetWithoutFixedCosts()
+    {
+        var (vm, dashService, _, resultService, _, _, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        resultService.ResultToReturn = ResultWithFixedCosts(false);
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.True(vm.PlanFollowUp.HasTracking);
+        Assert.Equal("sales", vm.SalesBadge?.Key);
+        Assert.Equal("profitability", vm.ResultBadge?.Key);
+        Assert.Null(vm.ResultAfterFixedBadge);
+        Assert.Equal("purchases", vm.PurchasesBadge?.Key);
+        Assert.Equal("other", vm.NotesBadge?.Key);
+        Assert.Equal("shipping", vm.ShippingBadge?.Key);
+    }
+
+    [Fact]
+    public async Task Plan_WithFixedCosts_ProfitabilityGoesOnTheResultAfterFixedCosts()
+    {
+        var (vm, dashService, _, resultService, _, _, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        resultService.ResultToReturn = ResultWithFixedCosts(true);
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.Null(vm.ResultBadge);
+        Assert.Equal("profitability", vm.ResultAfterFixedBadge?.Key);
+    }
+
+    [Fact]
+    public async Task Plan_ChangingPeriod_ForgetsThePreviousBadges()
+    {
+        var (vm, dashService, _, _, _, _, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        await vm.SelectCollectionAsync(Period(id: 8));
+
+        dashService.ResultToReturn = DashboardWithPlan(null);
+        await vm.SelectCollectionAsync(Period(id: 5, isClosed: true));
+
+        Assert.Null(vm.PlanTracking);
+        Assert.Null(vm.SalesBadge);
+        Assert.False(vm.PlanFollowUp.HasTracking);
+    }
+
+    [Fact]
+    public async Task OpenPlanBadge_ShowsTheReasonThenScrollsToThePost()
+    {
+        var (vm, dashService, _, _, _, dialog, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        var scrolled = new List<string>();
+        vm.ScrollToPlanAsync = key =>
+        {
+            scrolled.Add(key);
+            return Task.CompletedTask;
+        };
+        await vm.SelectCollectionAsync(Period());
+
+        await vm.OpenPlanBadgeCommand.ExecuteAsync(vm.NotesBadge);
+        await vm.OpenPlanBadgeCommand.ExecuteAsync(vm.PurchasesBadge);
+        await vm.OpenPlanBadgeCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Un budget a été modifié depuis le plan."], dialog.ShownInfos);
+        Assert.Equal(["other", "purchases"], scrolled);
+    }
+
+    [Fact]
+    public async Task OpenBudgetLines_WithBadges_PassesThemToTheBudgetPage()
+    {
+        var (vm, dashService, _, _, _, _, routes) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        var withParameters = new List<(string Route, IDictionary<string, object> Parameters)>();
+        vm.NavigateWithAsync = (route, parameters) =>
+        {
+            withParameters.Add((route, parameters));
+            return Task.CompletedTask;
+        };
+        await vm.SelectCollectionAsync(Period());
+
+        await vm.OpenBudgetLinesCommand.ExecuteAsync(null);
+
+        Assert.Empty(routes);
+        var (route, parameters) = Assert.Single(withParameters);
+        Assert.Equal("PeriodBudgetPage?PeriodId=8&ReadOnly=0", route);
+        var badges = Assert.IsAssignableFrom<IReadOnlyDictionary<string, PrevBadge>>(parameters["Badges"]);
+        Assert.Equal(7, badges.Count);
+    }
+
+    [Fact]
+    public async Task OpenForecasts_OpensMyPlan()
+    {
+        var (vm, _, _, _, _, _, routes) = Create();
+
+        await vm.OpenForecastsCommand.ExecuteAsync(null);
+
+        Assert.Equal(["PrevPlanPage"], routes);
+    }
+
+    [Fact]
+    public async Task SelectPeriodOnAppearing_RequestedPeriod_IsOpened_Once()
+    {
+        var collections = new FakeListCollectionService();
+        collections.CollectionsToReturn.Add(Period(id: 5));
+        collections.CollectionsToReturn.Add(Period(id: 9));
+        var (vm, dashService, _, _, periodService, _, _) = Create(collections);
+        periodService.CurrentPeriodResult = Period(id: 8);
+        vm.RequestedPeriodId = 9;
+
+        await vm.SelectPeriodOnAppearingAsync();
+        await vm.SelectPeriodOnAppearingAsync();
+
+        Assert.Equal(9, vm.CollectionId);
+        Assert.Equal([9], dashService.RequestedIds);
+        Assert.Equal(1, collections.GetCalls);
+    }
+
+    [Fact]
+    public async Task SelectPeriodOnAppearing_UnknownOrNoRequest_OpensTheCurrentPeriod()
+    {
+        var collections = new FakeListCollectionService();
+        collections.CollectionsToReturn.Add(Period(id: 5));
+        var (vm, _, _, _, periodService, _, _) = Create(collections);
+        periodService.CurrentPeriodResult = Period(id: 8);
+        vm.RequestedPeriodId = 42;
+
+        await vm.SelectPeriodOnAppearingAsync();
+
+        Assert.Equal(8, vm.CollectionId);
     }
 }

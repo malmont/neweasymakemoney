@@ -54,6 +54,8 @@
                                                           CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
                                 <VerticalStackLayout Spacing="6">
+                                    <components:PlanBadgeView Badge="{Binding Badge}"
+                                                              Command="{Binding Path=BindingContext.ShowBadgeCommand, Source={x:Reference Page}, x:DataType=ContentPage}" />
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Label Text="{Binding label}" Style="{StaticResource UiTitle}" FontSize="16" />
                                         <Label Grid.Column="1" Text="{Binding StatusText}" FontFamily="InterSemiBold" FontSize="13" TextColor="{Binding StatusColor}" />

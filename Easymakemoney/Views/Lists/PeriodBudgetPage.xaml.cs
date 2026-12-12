@@ -2,6 +2,7 @@ namespace Easymakemoney.Views.Lists
 {
     [QueryProperty(nameof(PeriodId), "PeriodId")]
     [QueryProperty(nameof(ReadOnly), "ReadOnly")]
+    [QueryProperty(nameof(Badges), "Badges")]
     public partial class PeriodBudgetPage : ContentPage
     {
         private readonly PeriodBudgetViewModel _viewModel;
@@ -20,6 +21,12 @@ namespace Easymakemoney.Views.Lists
         public string ReadOnly
         {
             set => _viewModel.ReadOnly = value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Pastilles du plan, passées par le tableau de bord de la période.</summary>
+        public IReadOnlyDictionary<string, PrevBadge>? Badges
+        {
+            set => _viewModel.Badges = value;
         }
 
         protected override async void OnAppearing()

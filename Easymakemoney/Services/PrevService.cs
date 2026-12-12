@@ -14,9 +14,6 @@ namespace Easymakemoney.Services
             _httpService = httpService;
         }
 
-        public async Task<PrevTracking> GetTrackingAsync() =>
-            await _httpService.GetAsync<PrevTracking>($"{Route}/suivi?locale=fr") ?? new PrevTracking { reason = "NO_PLAN" };
-
         public async Task<PrevCurrentPlan?> GetCurrentPlanAsync()
         {
             try

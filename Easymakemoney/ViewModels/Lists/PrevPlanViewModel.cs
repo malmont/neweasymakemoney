@@ -6,9 +6,9 @@ using Easymakemoney.Services.Dialog;
 namespace Easymakemoney.ViewModels.Lists
 {
     /// <summary>
-    /// « Mon plan » (lot PREV-M, essentiel) : le suivi en direct du plan validé (quatre postes, ventes, rentabilité), le plan
-    /// suivi en lecture (budgets par période) et « Est-ce que je peux dépenser… ? ». Tout se prépare et se valide dans la
-    /// gestion web ; ici on regarde et on décide vite. Le verdict d'une dépense est toujours celui du serveur.
+    /// « Mon plan » (lot PREV-M, essentiel) : le plan suivi en lecture (budgets par période), « Est-ce que je peux
+    /// dépenser… ? » et « Me faire proposer des budgets ». Le suivi de la période en cours contre le plan est dans le tableau
+    /// de bord de la période (lien « Suivre la période en cours »). Le verdict d'une dépense est toujours celui du serveur.
     /// </summary>
     public partial class PrevPlanViewModel : BaseViewModel
     {
@@ -34,57 +34,13 @@ namespace Easymakemoney.ViewModels.Lists
         [RelayCommand]
         private Task OpenProposals() => NavigateAsync("PrevProposalsPage");
 
-        // --- Suivi en direct ---
-
-        public ObservableCollection<PrevTrackingLine> Lines { get; } = new();
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasNoTracking))]
-        private bool _hasTracking;
-
-        public bool HasNoTracking => !HasTracking && IsLoaded;
+        /// <summary>« Suivre la période en cours → » : le tableau de bord de la période en cours, qui porte le suivi du plan.</summary>
+        [RelayCommand]
+        private Task OpenCurrentPeriod() => NavigateAsync(nameof(DashBoardCollectionPage));
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasNoTracking))]
+        [NotifyPropertyChangedFor(nameof(HasNoPlan))]
         private bool _isLoaded;
-
-        [ObservableProperty]
-        private string _reasonText = string.Empty;
-
-        [ObservableProperty]
-        private string _headerText = string.Empty;
-
-        [ObservableProperty]
-        private string _overallText = string.Empty;
-
-        [ObservableProperty]
-        private string _overallSymbol = string.Empty;
-
-        [ObservableProperty]
-        private Color _overallColor = PrevRules.ColorOf(null);
-
-        [ObservableProperty]
-        private string _salesTitle = string.Empty;
-
-        [ObservableProperty]
-        private string _salesText = string.Empty;
-
-        [ObservableProperty]
-        private Color _salesColor = PrevRules.ColorOf(null);
-
-        [ObservableProperty]
-        private string _profitabilityTitle = string.Empty;
-
-        [ObservableProperty]
-        private string _profitabilityText = string.Empty;
-
-        [ObservableProperty]
-        private Color _profitabilityColor = PrevRules.ColorOf(null);
-
-        [ObservableProperty]
-        private bool _isEarly;
-
-        public string EarlyText => PrevRules.CaveatText("EARLY_IN_PERIOD");
 
         // --- Plan suivi ---
 
@@ -92,9 +48,15 @@ namespace Easymakemoney.ViewModels.Lists
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPlan))]
+        [NotifyPropertyChangedFor(nameof(HasNoPlan))]
         private PrevCurrentPlan? _currentPlan;
 
         public bool HasPlan => CurrentPlan != null;
+
+        /// <summary>Lecture faite, aucun plan validé : on explique où le préparer.</summary>
+        public bool HasNoPlan => IsLoaded && !HasPlan;
+
+        public string NoPlanText => PrevRules.ReasonText("NO_PLAN");
 
         [ObservableProperty]
         private string _planText = string.Empty;
@@ -192,12 +154,8 @@ namespace Easymakemoney.ViewModels.Lists
             IsBusy = true;
             try
             {
-                var currency = SiteCurrency.CurrentCurrency;
-                var tracking = await _prevService.GetTrackingAsync();
-                ApplyTracking(tracking, currency);
-
                 var plan = await _prevService.GetCurrentPlanAsync();
-                ApplyPlan(plan, currency);
+                ApplyPlan(plan, SiteCurrency.CurrentCurrency);
                 IsLoaded = true;
             }
             catch (Exception ex)
@@ -213,53 +171,6 @@ namespace Easymakemoney.ViewModels.Lists
 
         [RelayCommand]
         private Task Refresh() => LoadAsync();
-
-        private void ApplyTracking(PrevTracking tracking, string? currency)
-        {
-            Lines.Clear();
-            HasTracking = tracking.HasTracking;
-            ReasonText = HasTracking ? string.Empty : PrevRules.ReasonText(tracking.reason);
-            OverallText = PrevRules.ColorWord(tracking.color);
-            OverallSymbol = PrevRules.ColorSymbol(tracking.color);
-            OverallColor = PrevRules.ColorOf(tracking.color);
-            if (!HasTracking)
-            {
-                HeaderText = string.Empty;
-                IsEarly = false;
-                return;
-            }
-
-            var window = tracking.window;
-            var periodName = tracking.period?.name ?? tracking.period?.periodKey ?? "Période en cours";
-            HeaderText = window is { days: > 0 }
-                ? $"{periodName} · jour {window.elapsedDays} sur {window.days}"
-                : periodName;
-
-            foreach (var line in tracking.PlanLines())
-            {
-                line.Currency = currency;
-                Lines.Add(line);
-            }
-
-            var sales = tracking.sales;
-            SalesTitle = PrevRules.SalesStatusText(sales?.status);
-            SalesColor = PrevRules.ColorOf(sales?.color);
-            SalesText = sales == null
-                ? string.Empty
-                : $"Attendu à ce jour {SiteCurrency.FormatCents(sales.expected, null, currency)} · réel {SiteCurrency.FormatCents(sales.actual, null, currency)}"
-                  + (sales.gap is { } gap && sales.status != "none" ? $" · écart {Percent(gap)}" : string.Empty);
-
-            var profit = tracking.profitability;
-            ProfitabilityTitle = PrevRules.ProfitabilityText(profit?.status);
-            ProfitabilityColor = PrevRules.ColorOf(profit?.color);
-            ProfitabilityText = profit == null
-                ? string.Empty
-                : $"Résultat à ce jour {SiteCurrency.FormatCents(profit.resultToDate, null, currency)} · projeté {SiteCurrency.FormatCents(profit.projectedResult, null, currency)}"
-                  + $" · point mort {(profit.breakEvenSales is { } breakEven ? SiteCurrency.FormatCents(breakEven, null, currency) : "non calculable")}";
-
-            IsEarly = sales?.early == true || profit?.early == true;
-            OnPropertyChanged(nameof(EarlyText));
-        }
 
         private void ApplyPlan(PrevCurrentPlan? plan, string? currency)
         {
@@ -281,12 +192,6 @@ namespace Easymakemoney.ViewModels.Lists
                 budget.Currency = currency;
                 Budgets.Add(budget);
             }
-        }
-
-        private static string Percent(double ratio)
-        {
-            var value = Math.Round(ratio * 100, MidpointRounding.AwayFromZero);
-            return value > 0 ? $"+{value:0} %" : $"{value:0} %";
         }
 
         [RelayCommand]

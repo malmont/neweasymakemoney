@@ -19,6 +19,17 @@ namespace Easymakemoney.ViewModels.Lists
 
         public int PeriodId { get; set; }
 
+        /// <summary>Pastilles du plan par poste (clé « badges » du tableau de bord de la période) ; null quand il n'y en a pas.</summary>
+        public IReadOnlyDictionary<string, PrevBadge>? Badges { get; set; }
+
+        /// <summary>Toucher la pastille d'un poste : son explication, s'il y en a une.</summary>
+        [RelayCommand]
+        private async Task ShowBadge(PrevBadge? badge)
+        {
+            if (badge?.ReasonText is { } reason)
+                await _dialogService.ShowInfoAsync(reason, badge.Label);
+        }
+
         /// <summary>Bilan PDF de la période (backend DOC-2) : demandé depuis « Mes rapports ».</summary>
         [RelayCommand]
         private async Task OpenReport()
@@ -134,7 +145,10 @@ namespace Easymakemoney.ViewModels.Lists
             PeriodName = budget.period?.name;
             Lines.Clear();
             foreach (var line in budget.lines)
+            {
+                line.Badge = line.category != null && Badges != null && Badges.TryGetValue(line.category, out var badge) ? badge : null;
                 Lines.Add(line);
+            }
         }
     }
 }

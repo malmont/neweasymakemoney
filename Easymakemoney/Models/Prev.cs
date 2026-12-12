@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Easymakemoney.Utilities;
+using Newtonsoft.Json.Linq;
 
 namespace Easymakemoney.Models
 {
@@ -24,7 +26,29 @@ namespace Easymakemoney.Models
         public PrevSales? sales { get; set; }
         public PrevProfitability? profitability { get; set; }
 
+        /// <summary>Mises en garde du serveur (codes) : ESTIMATES, BUDGET_CHANGED_SINCE_PLAN…</summary>
+        public List<string> caveats { get; set; } = new();
+
+        /// <summary>
+        /// Pastilles du tableau de bord de la période, par clé connue (sales, profitability, purchases, trip, advertising, other,
+        /// shipping). Lues à part par <see cref="PrevRules.ReadDashboardPlan"/> : une pastille illisible est écartée sans
+        /// emporter le reste du suivi.
+        /// </summary>
+        [JsonIgnore]
+        public Dictionary<string, PrevBadge> Badges { get; set; } = new();
+
         public bool HasTracking => plan != null && string.IsNullOrEmpty(reason) && period != null;
+
+        public PrevBadge? Badge(string? key) => key != null && Badges.TryGetValue(key, out var badge) ? badge : null;
+
+        /// <summary>Postes du suivi du tableau de bord : les quatre du plan, plus le port quand le plan en a donné (pastille servie).</summary>
+        public List<PrevTrackingLine> FollowUpLines()
+        {
+            var result = PlanLines();
+            if (Badges.ContainsKey("shipping") && lines.FirstOrDefault(line => line.category == "shipping") is { } shipping)
+                result.Add(shipping);
+            return result;
+        }
 
         /// <summary>Les quatre postes du plan, dans l'ordre du web ; le port et tout poste inconnu sont écartés.</summary>
         public List<PrevTrackingLine> PlanLines() =>
@@ -33,6 +57,31 @@ namespace Easymakemoney.Models
                 .Where(line => line != null)
                 .Select(line => line!)
                 .ToList();
+    }
+
+    /// <summary>
+    /// Pastille d'un compteur du tableau de bord de la période (clé « badges » de GET dashboard/collection/{id}) :
+    /// libellé court déjà traduit par le serveur, état, et parfois une explication. Toujours un symbole en plus de la couleur.
+    /// </summary>
+    public class PrevBadge
+    {
+        [JsonIgnore]
+        public string Key { get; set; } = string.Empty;
+
+        public string? state { get; set; }
+        public string? label { get; set; }
+        public string? reason { get; set; }
+
+        /// <summary>on_track, watch, off_track ou none ; tout autre état devient none.</summary>
+        public string State => PrevRules.BadgeStates.Contains(state ?? string.Empty) ? state! : "none";
+
+        public string Symbol => PrevRules.BadgeSymbol(State);
+        public Color StateColor => PrevRules.BadgeColor(State);
+        public string Label => string.IsNullOrWhiteSpace(label) ? PrevRules.BadgeWord(State) : label.Trim();
+        public string Text => $"{Symbol} {Label}";
+
+        /// <summary>Explication à montrer au toucher ; null quand le serveur n'en donne pas.</summary>
+        public string? ReasonText => PrevRules.BadgeReasonText(reason);
     }
 
     public class PrevPlanRef
@@ -233,6 +282,115 @@ namespace Easymakemoney.Models
 
         public const string EstimatesText = "Estimations : calculées par le serveur à partir de vos chiffres et du plan validé.";
 
+        /// <summary>Clés de pastilles connues ; toute autre clé servie est ignorée.</summary>
+        public static readonly IReadOnlyList<string> BadgeKeys = new[] { "sales", "profitability", "purchases", "trip", "advertising", "other", "shipping" };
+
+        public static readonly IReadOnlyList<string> BadgeStates = new[] { "on_track", "watch", "off_track", "none" };
+
+        // Compteurs du tableau de bord de la période qui portent une pastille (titres affichés tels quels).
+        public const string CounterSales = "Ventes d'articles";
+        public const string CounterResult = "Résultat de la période";
+        public const string CounterResultAfterFixed = "Résultat après frais fixes";
+        public const string CounterPurchases = "Investi en stock pendant la période";
+        public const string CounterNotes = "Notes de frais";
+        public const string CounterShipping = "Frais de port";
+
+        /// <summary>
+        /// Compteur du tableau de bord qui porte la pastille d'une clé ; null quand la clé n'a pas de compteur (voyage, publicité :
+        /// leur pastille n'est que dans « Budget par poste » et le suivi). La rentabilité va sur le résultat après frais fixes
+        /// quand la période en a, sinon sur le résultat de la période.
+        /// </summary>
+        public static string? DashboardCounter(string? key, bool hasFixedCosts) => key switch
+        {
+            "sales" => CounterSales,
+            "profitability" => hasFixedCosts ? CounterResultAfterFixed : CounterResult,
+            "purchases" => CounterPurchases,
+            "other" => CounterNotes,
+            "shipping" => CounterShipping,
+            _ => null,
+        };
+
+        public static string BadgeSymbol(string? state) => state switch
+        {
+            "on_track" => "✓",
+            "watch" => "!",
+            "off_track" => "✕",
+            _ => "–",
+        };
+
+        public static Color BadgeColor(string? state) => state switch
+        {
+            "on_track" => ColorOf("green"),
+            "watch" => ColorOf("orange"),
+            "off_track" => ColorOf("red"),
+            _ => ColorOf(null),
+        };
+
+        /// <summary>Libellé de secours, quand le serveur n'en sert pas.</summary>
+        public static string BadgeWord(string? state) => state switch
+        {
+            "on_track" => "Dans le plan",
+            "watch" => "À surveiller",
+            "off_track" => "Hors du plan",
+            _ => "Non suivi",
+        };
+
+        /// <summary>Une explication servie en code (MAJUSCULES_SOULIGNÉES) est traduite ; un texte est montré tel quel.</summary>
+        public static string? BadgeReasonText(string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return null;
+            var text = reason.Trim();
+            return Regex.IsMatch(text, "^[A-Z][A-Z0-9_]+$") ? CaveatText(text) : text;
+        }
+
+        /// <summary>
+        /// Lecture tolérante de la clé « plan » de GET dashboard/collection/{id} : null, absente ou illisible donne null (rien ne
+        /// change à l'écran) ; sinon la réponse de gestion/prev/suivi, avec ses pastilles. Une pastille de clé inconnue ou mal
+        /// formée est ignorée.
+        /// </summary>
+        public static PrevTracking? ReadDashboardPlan(JToken? token)
+        {
+            if (token is not JObject value)
+                return null;
+
+            PrevTracking? tracking;
+            try
+            {
+                tracking = value.ToObject<PrevTracking>();
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+
+            if (tracking == null)
+                return null;
+
+            tracking.lines = (tracking.lines ?? new()).Where(line => line != null).ToList();
+            tracking.caveats = (tracking.caveats ?? new()).Where(code => !string.IsNullOrWhiteSpace(code)).ToList();
+            if (value["badges"] is JObject badges)
+            {
+                foreach (var key in BadgeKeys)
+                {
+                    if (badges[key] is JObject badge)
+                    {
+                        tracking.Badges[key] = new PrevBadge
+                        {
+                            Key = key,
+                            state = Text(badge["state"]),
+                            label = Text(badge["label"]),
+                            reason = Text(badge["reason"]),
+                        };
+                    }
+                }
+            }
+
+            return tracking;
+        }
+
+        private static string? Text(JToken? token) => token is JValue { Type: JTokenType.String } value ? value.Value<string>() : null;
+
         public static string CategoryLabel(string? category) => category switch
         {
             "purchases" => "Achats de stock",
@@ -324,6 +482,7 @@ namespace Easymakemoney.Models
             "STOCK_RUNS_OUT" => "Le stock risque de manquer avant la fin.",
             "BUDGET_NOT_FROM_PLAN" => "Le budget de cette période n'a pas été écrit par le plan.",
             "EARLY_IN_PERIOD" => "Début de période : les ventes et la rentabilité ne sont pas encore significatives.",
+            "BUDGET_CHANGED_SINCE_PLAN" => "Un budget a été modifié depuis le plan.",
             _ => "Remarque du serveur sur ce calcul.",
         };
 

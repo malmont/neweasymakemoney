@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Easymakemoney.Tests.ViewModels;
 
-/// <summary>« Mon plan » (lot PREV-M, essentiel) : suivi en direct, plan suivi en lecture, « Est-ce que je peux dépenser… ? ».</summary>
+/// <summary>« Mon plan » (lot PREV-M, essentiel) : plan suivi en lecture, « Est-ce que je peux dépenser… ? » ; le suivi est dans le tableau de bord.</summary>
 [Collection("SiteCurrency")]
 public class PrevPlanViewModelTests : IDisposable
 {
@@ -40,7 +40,6 @@ public class PrevPlanViewModelTests : IDisposable
 
     private async Task<PrevPlanViewModel> LoadedWithPlanAsync()
     {
-        _service.Tracking = JsonConvert.DeserializeObject<PrevTracking>(PrevTests.TrackingJson)!;
         _service.CurrentPlan = new PrevCurrentPlan { id = 1, version = 1, from = "2026-12-03", to = "2027-02-21" };
         _service.SpendResult = JsonConvert.DeserializeObject<PrevSpendResult>(PrevTests.SpendJson)!;
         var vm = Create();
@@ -63,74 +62,51 @@ public class PrevPlanViewModelTests : IDisposable
         await vm.LoadAsync();
 
         Assert.True(vm.IsLoaded);
-        Assert.False(vm.HasTracking);
-        Assert.True(vm.HasNoTracking);
-        Assert.Contains("gestion web", vm.ReasonText);
+        Assert.True(vm.HasNoPlan);
+        Assert.Contains("gestion web", vm.NoPlanText);
         Assert.False(vm.HasPlan);
         Assert.False(vm.ShowSpendForm);
-        Assert.Empty(vm.Lines);
         Assert.Empty(_dialog.ShownErrors);
         Assert.False(vm.IsBusy);
     }
 
     [Fact]
-    public async Task Load_WithPlan_FillsTracking_Lines_Sales_Profitability_AndBudgets()
+    public async Task Load_WithPlan_FillsTheBudgets_WithoutReadingTheFollowUp()
     {
         _service.CurrentPlan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PrevTests.CurrentPlanJson);
-        _service.Tracking = JsonConvert.DeserializeObject<PrevTracking>(PrevTests.TrackingJson)!;
         var vm = Create();
 
         await vm.LoadAsync();
 
-        Assert.True(vm.HasTracking);
-        Assert.False(vm.HasNoTracking);
-        Assert.Equal("2026-12 · jour 10 sur 31", vm.HeaderText);
-        Assert.Equal(("✕", "Dépassé"), (vm.OverallSymbol, vm.OverallText));
-        Assert.Equal(new[] { "purchases", "trip", "advertising", "other" }, vm.Lines.Select(line => line.category));
-        Assert.All(vm.Lines, line => Assert.Equal("EUR", line.Currency));
-        Assert.Equal("Ventes très en retard sur le plan", vm.SalesTitle);
-        Assert.Contains("-100 %", vm.SalesText);
-        Assert.Equal("Sous le point mort : pas encore rentable à ce rythme", vm.ProfitabilityTitle);
-        Assert.Contains("point mort", vm.ProfitabilityText);
-        Assert.True(vm.IsEarly);
-
         Assert.True(vm.HasPlan);
+        Assert.False(vm.HasNoPlan);
         Assert.Equal("Plan version 2, du 25/07/2051 au 22/09/2051", vm.PlanText);
         Assert.Equal(2, vm.Budgets.Count);
         Assert.Contains("13/09/2051", vm.PendingText);
         Assert.True(vm.ShowSpendForm);
+        Assert.Equal(1, _service.PlanCalls);
     }
 
     [Fact]
-    public async Task Load_BreakEvenNull_IsWrittenAsNotComputable()
+    public async Task OpenCurrentPeriod_OpensThePeriodDashboard()
     {
-        var tracking = JsonConvert.DeserializeObject<PrevTracking>(PrevTests.TrackingJson)!;
-        tracking.profitability!.breakEvenSales = null;
-        _service.Tracking = tracking;
+        var routes = new List<string>();
         var vm = Create();
+        vm.NavigateAsync = route =>
+        {
+            routes.Add(route);
+            return Task.CompletedTask;
+        };
 
-        await vm.LoadAsync();
+        await vm.OpenCurrentPeriodCommand.ExecuteAsync(null);
 
-        Assert.Contains("point mort non calculable", vm.ProfitabilityText);
-    }
-
-    [Fact]
-    public async Task Load_SalesGapNull_NoGapWritten()
-    {
-        var tracking = JsonConvert.DeserializeObject<PrevTracking>(PrevTests.TrackingJson)!;
-        tracking.sales!.gap = null;
-        _service.Tracking = tracking;
-        var vm = Create();
-
-        await vm.LoadAsync();
-
-        Assert.DoesNotContain("écart", vm.SalesText);
+        Assert.Equal(["DashBoardCollectionPage"], routes);
     }
 
     [Fact]
     public async Task Load_Failure_ShowsTheError_AndReleasesBusy()
     {
-        _service.TrackingException = new InvalidOperationException("réseau");
+        _service.PlanException = new InvalidOperationException("réseau");
         var vm = Create();
 
         await vm.LoadAsync();
@@ -148,7 +124,6 @@ public class PrevPlanViewModelTests : IDisposable
 
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal(2, _service.TrackingCalls);
         Assert.Equal(2, _service.PlanCalls);
     }
 
@@ -261,7 +236,7 @@ public class PrevPlanViewModelTests : IDisposable
         await vm.CheckSpendCommand.ExecuteAsync(null);
 
         Assert.Equal(PrevRules.RefusalText(code), Assert.Single(_dialog.ShownInfos));
-        Assert.Equal(2, _service.TrackingCalls);
+        Assert.Equal(2, _service.PlanCalls);
         Assert.False(vm.HasSpendResult);
     }
 

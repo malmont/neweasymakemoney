@@ -196,4 +196,37 @@ public class PeriodBudgetViewModelTests : IDisposable
         Assert.Single(_dialogService.ShownErrors);
         Assert.False(vm.IsBusy);
     }
+
+    [Fact]
+    public async Task Budget_Badges_AreOnTheirLines_AndTheReasonIsShownOnTouch()
+    {
+        var vm = CreateViewModel();
+        vm.Badges = new Dictionary<string, PrevBadge>
+        {
+            ["trip"] = new() { Key = "trip", state = "off_track", label = "Dépassé", reason = "Voyage au-delà du plan." },
+            ["shipping"] = new() { Key = "shipping", state = "on_track", label = "Dans le plan" },
+        };
+        _budgetService.BudgetResult = SampleBudget();
+
+        await vm.LoadAsync();
+
+        Assert.Null(vm.Lines[0].Badge);
+        Assert.Equal("✕ Dépassé", vm.Lines[1].Badge?.Text);
+
+        await vm.ShowBadgeCommand.ExecuteAsync(vm.Lines[1].Badge);
+        await vm.ShowBadgeCommand.ExecuteAsync(new PrevBadge { Key = "purchases", state = "on_track" });
+
+        Assert.Equal(["Voyage au-delà du plan."], _dialogService.ShownInfos);
+    }
+
+    [Fact]
+    public async Task Budget_WithoutBadges_LinesHaveNone()
+    {
+        var vm = CreateViewModel();
+        _budgetService.BudgetResult = SampleBudget();
+
+        await vm.LoadAsync();
+
+        Assert.All(vm.Lines, line => Assert.Null(line.Badge));
+    }
 }

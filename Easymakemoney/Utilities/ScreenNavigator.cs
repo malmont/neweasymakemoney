@@ -21,7 +21,7 @@ namespace Easymakemoney.Utilities
                 "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
                     or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers"
                     or "commandes.a_expedier" or "caisse.sante" or "groupe.invitations" or "abonnements.messages"
-                    or "equipe.feuilles" or "equipe.pointages" or "equipe.planning" or "equipe" => true,
+                    or "equipe.feuilles" or "equipe.pointages" or "equipe.planning" or "equipe" or "periode" => true,
                 "reservations" => IsPendingReservations(values),
                 "periode.budget" => Int("periodId") > 0,
                 "pertes.constat" => Int("id") > 0,
@@ -38,6 +38,10 @@ namespace Easymakemoney.Utilities
         /// <summary>« Page?Week=2026-12-07 » si la valeur est une date AAAA-MM-JJ ; sinon la page seule (semaine ou jour en cours).</summary>
         public static string WithParameter(string page, string name, string? value) =>
             Models.TeamTime.Day(value) is { } day ? $"{page}?{name}={Models.TeamTime.Iso(day)}" : page;
+
+        /// <summary>Route du tableau de bord d'une période ; sans identifiant, l'écran ouvre la période en cours.</summary>
+        public static string PeriodRoute(int periodId) =>
+            periodId > 0 ? $"{nameof(DashBoardCollectionPage)}?PeriodId={periodId}" : nameof(DashBoardCollectionPage);
 
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
@@ -173,8 +177,14 @@ namespace Easymakemoney.Utilities
                     return true;
 
                 case "simulateur":
-                    // Vignette « plan » (PREV-4) : sans periodId, le suivi du plan validé (lot PREV-M).
+                    // Sans periodId : « Mon plan » (lot PREV-M), budgets du plan et « Est-ce que je peux dépenser… ? ».
                     await shell.GoToAsync(nameof(PrevPlanPage));
+                    return true;
+
+                case "periode":
+                    // Vignettes « plan » et « plan-alerts » : le tableau de bord de la période, qui porte le suivi du plan ;
+                    // sans periodId, la période en cours.
+                    await shell.GoToAsync(PeriodRoute(Int("periodId")));
                     return true;
 
                 default:

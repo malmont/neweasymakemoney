@@ -57,6 +57,10 @@ namespace Easymakemoney.Models
         [JsonIgnore]
         public string? Currency { get; set; }
 
+        /// <summary>Pastille du plan de prévisions pour ce poste, transmise par le tableau de bord ; null sans pastille.</summary>
+        [JsonIgnore]
+        public PrevBadge? Badge { get; set; }
+
         public bool HasPlanned => planned > 0;
         public string PlannedText => HasPlanned ? $"Prévu {Money(planned)}" : "Aucun prévu";
         public string ActualText => $"Dépensé {Money(actual)}";

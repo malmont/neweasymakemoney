@@ -11,6 +11,16 @@ namespace Easymakemoney.ViewModels.Dashboard
         /// <summary>Navigation (point d'entrée des tests).</summary>
         public Func<string, Task> NavigateAsync { get; set; } = route => Shell.Current?.GoToAsync(route) ?? Task.CompletedTask;
 
+        /// <summary>Navigation avec des objets en paramètres (point d'entrée des tests).</summary>
+        public Func<string, IDictionary<string, object>, Task> NavigateWithAsync { get; set; } =
+            (route, parameters) => Shell.Current?.GoToAsync(route, parameters) ?? Task.CompletedTask;
+
+        /// <summary>Défilement jusqu'à un poste du « Suivi du plan » (branché par la page ; point d'entrée des tests).</summary>
+        public Func<string, Task> ScrollToPlanAsync { get; set; } = _ => Task.CompletedTask;
+
+        /// <summary>Période demandée à l'ouverture (code d'écran « periode ») ; 0 = la période en cours.</summary>
+        public int RequestedPeriodId { get; set; }
+
         private readonly GetDashBoardCollectionUseCase _getDashBoardCollectionUseCase;
 
         private readonly SaveCollectionUseCase _saveCollectionUseCase;
@@ -103,6 +113,66 @@ namespace Easymakemoney.ViewModels.Dashboard
 
         public bool HasPeriodResult => PeriodResult != null;
 
+        // --- Suivi du plan de prévisions (clé « plan » du tableau de bord, période en cours seulement) ---
+
+        public PlanFollowUpViewModel PlanFollowUp { get; } = new();
+
+        /// <summary>Suivi lu dans la clé « plan » ; null quand il n'y a rien à suivre (rien ne change alors à l'écran).</summary>
+        [ObservableProperty]
+        private PrevTracking? planTracking;
+
+        private bool HasFixedCosts => PeriodResult?.HasFixedCosts == true;
+
+        /// <summary>Pastille du compteur affiché sous ce titre (voir PrevRules.DashboardCounter) ; null sans pastille.</summary>
+        public PrevBadge? CounterBadge(string counter) =>
+            PlanTracking?.Badges.Values.FirstOrDefault(badge => PrevRules.DashboardCounter(badge.Key, HasFixedCosts) == counter);
+
+        public PrevBadge? SalesBadge => CounterBadge(PrevRules.CounterSales);
+        public PrevBadge? ResultBadge => CounterBadge(PrevRules.CounterResult);
+        public PrevBadge? ResultAfterFixedBadge => CounterBadge(PrevRules.CounterResultAfterFixed);
+        public PrevBadge? PurchasesBadge => CounterBadge(PrevRules.CounterPurchases);
+        public PrevBadge? NotesBadge => CounterBadge(PrevRules.CounterNotes);
+        public PrevBadge? ShippingBadge => CounterBadge(PrevRules.CounterShipping);
+
+        partial void OnPlanTrackingChanged(PrevTracking? value) => NotifyBadges();
+
+        partial void OnPeriodResultChanged(PeriodResult? value) => NotifyBadges();
+
+        private void NotifyBadges()
+        {
+            OnPropertyChanged(nameof(SalesBadge));
+            OnPropertyChanged(nameof(ResultBadge));
+            OnPropertyChanged(nameof(ResultAfterFixedBadge));
+            OnPropertyChanged(nameof(PurchasesBadge));
+            OnPropertyChanged(nameof(NotesBadge));
+            OnPropertyChanged(nameof(ShippingBadge));
+        }
+
+        private void ApplyPlan(Newtonsoft.Json.Linq.JToken? plan)
+        {
+            var tracking = PrevRules.ReadDashboardPlan(plan);
+            PlanTracking = tracking?.HasTracking == true ? tracking : null;
+            PlanFollowUp.Apply(PlanTracking, SiteCurrency.CurrentCurrency);
+        }
+
+        /// <summary>Toucher une pastille : son explication s'il y en a une, puis le poste dans « Suivi du plan ».</summary>
+        [RelayCommand]
+        private async Task OpenPlanBadge(PrevBadge? badge)
+        {
+            if (badge == null)
+                return;
+
+            if (badge.ReasonText is { } reason)
+                await _dialogService.ShowInfoAsync(reason, badge.Label);
+
+            if (PlanFollowUp.HasTracking)
+                await ScrollToPlanAsync(badge.Key);
+        }
+
+        /// <summary>« Ouvrir mes prévisions » : l'écran « Mon plan ».</summary>
+        [RelayCommand]
+        private Task OpenForecasts() => NavigateAsync(nameof(PrevPlanPage));
+
         private async Task LoadPeriodResultAsync()
         {
             PeriodResult = null;
@@ -125,6 +195,34 @@ namespace Easymakemoney.ViewModels.Dashboard
         public string CloseButtonText => IsPeriod ? "Clôturer la période" : "Clôturer la collection";
         public bool CanReopen => IsClosed && IsPeriod;
         public bool CanEditBudget => IsPeriod && !IsClosed;
+
+        /// <summary>
+        /// À l'ouverture de l'écran : la période demandée (code « periode » avec periodId) si elle est trouvée, sinon, sans
+        /// choix préalable, la période en cours.
+        /// </summary>
+        public async Task SelectPeriodOnAppearingAsync()
+        {
+            var requested = RequestedPeriodId;
+            RequestedPeriodId = 0;
+            if (requested > 0 && requested != CollectionId)
+            {
+                try
+                {
+                    var collections = await _getListCollectionsUseCase.ExecuteAsync();
+                    if (collections?.FirstOrDefault(collection => collection.id == requested) is { } period)
+                    {
+                        await SelectCollectionAsync(period);
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex);
+                }
+            }
+
+            await SelectCurrentPeriodIfNoneAsync();
+        }
 
         /// <summary>À l'ouverture de l'écran, sans choix préalable : la période en cours.</summary>
         public async Task SelectCurrentPeriodIfNoneAsync()
@@ -154,6 +252,7 @@ namespace Easymakemoney.ViewModels.Dashboard
             IsClosed = collection.IsClosed;
             IsPeriod = collection.IsPeriod;
             IsReopened = collection.reopenedAt != null;
+            ApplyPlan(null);
             await GetDashBoardCollectionAsync(collection.id);
             await LoadPeriodResultAsync();
             IsClosedVisible = true;
@@ -165,7 +264,18 @@ namespace Easymakemoney.ViewModels.Dashboard
             if (CollectionId <= 0 || !IsPeriod)
                 return;
 
-            await NavigateAsync($"{nameof(PeriodBudgetPage)}?PeriodId={CollectionId}&ReadOnly={(IsClosed ? 1 : 0)}");
+            var route = $"{nameof(PeriodBudgetPage)}?PeriodId={CollectionId}&ReadOnly={(IsClosed ? 1 : 0)}";
+            if (PlanTracking is { Badges.Count: > 0 } tracking)
+            {
+                // Les pastilles des postes suivent dans « Budget par poste ».
+                await NavigateWithAsync(route, new Dictionary<string, object>
+                {
+                    ["Badges"] = new Dictionary<string, PrevBadge>(tracking.Badges),
+                });
+                return;
+            }
+
+            await NavigateAsync(route);
         }
 
         /// <summary>Simulateur : seulement pour une période ouverte (une période fermée n'a plus rien à décider).</summary>
@@ -293,6 +403,7 @@ namespace Easymakemoney.ViewModels.Dashboard
             try
             {
                 DashBoardCollection = await _getDashBoardCollectionUseCase.ExecuteAsync(CollectionId);
+                ApplyPlan(DashBoardCollection?.plan);
             }
             catch (Exception ex)
             {

@@ -28,6 +28,7 @@ namespace Easymakemoney.Utilities
             ["budget-global"] = new("Budget global", "Le montant total que vous vous autorisez à dépenser sur la période, tous postes confondus."),
             ["prevu"] = new("Prévu", "Le montant que vous prévoyez de dépenser sur un poste (stock, voyage, port, publicité, autres) pendant la période."),
             ["reel"] = new("Dépensé (réel)", "Ce qui est déjà dépensé sur le poste, d'après vos commandes, notes de frais, frais de port et campagnes."),
+            ["suivi-du-plan"] = new("Suivi du plan", "La période en cours comparée au plan de prévisions validé : ce qu'il reste à dépenser sur chaque poste, les ventes et la rentabilité par rapport au plan. Les pastilles posées sur les chiffres résument l'état : ✓ vert dans le plan, ! orange à surveiller, ✕ rouge hors du plan, – gris non suivi. Touchez une pastille pour voir le détail."),
             ["reste"] = new("Reste", "Prévu moins dépensé : ce qu'il vous reste à dépenser sur le poste sans dépasser le prévu."),
 
             // Trésorerie
