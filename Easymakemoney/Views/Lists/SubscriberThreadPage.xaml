@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:SubscriberThreadViewModel"
+             x:Class="Easymakemoney.Views.Lists.SubscriberThreadPage"
+             Style="{StaticResource UiPage}"
+             Title="Fil de l'abonné">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <components:AppHeader Title="Fil de l'abonné" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,16" Spacing="10">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <Button Text="Messages plus anciens" IsVisible="{Binding HasOlder}" Command="{Binding LoadOlderCommand}"
+                        HeightRequest="36" CornerRadius="10" Padding="12,0" FontFamily="InterSemiBold" FontSize="13"
+                        BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{StaticResource UiTextPrimary}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Messages}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:SubscriberMessage">
+                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,8" MaximumWidthRequest="420"
+                                    HorizontalOptions="Start" BackgroundColor="{StaticResource UiSurface}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsFromShop}" Value="True">
+                                        <Setter Property="HorizontalOptions" Value="End" />
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource ThemePrimaryTint}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="{Binding AuthorText}" FontFamily="InterSemiBold" FontSize="12" TextColor="{DynamicResource ThemePrimary}" />
+                                    <Label Text="{Binding Body}" FontSize="14" TextColor="{StaticResource UiTextPrimary}" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding DateText}" Style="{StaticResource UiBody}" FontSize="11" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Réponse -->
+        <VerticalStackLayout Grid.Row="2" Padding="16,8,16,16" Spacing="6" IsVisible="{Binding CanReply}" BackgroundColor="{StaticResource UiSurface}">
+            <Label Text="{Binding ReplyNotice}" IsVisible="{Binding HasReplyNotice}" FontFamily="InterSemiBold" FontSize="13" TextColor="#15803D" />
+            <Border BackgroundColor="{StaticResource UiSurface}" Stroke="{StaticResource UiBorder}" StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,4">
+                <Editor Text="{Binding ReplyText}" Placeholder="Votre réponse" AutoSize="TextChanges" MaxLength="2000" MinimumHeightRequest="60"
+                        FontFamily="Inter" FontSize="15" TextColor="{StaticResource UiTextPrimary}" PlaceholderColor="{StaticResource UiTextMuted}" />
+            </Border>
+            <Label Text="{Binding ReplyError}" IsVisible="{Binding HasReplyError}" FontFamily="Inter" FontSize="12" TextColor="#B91C1C" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Label Text="{Binding CountText}" Style="{StaticResource UiBody}" FontSize="12" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="Envoyer" Command="{Binding SendCommand}" IsEnabled="{Binding IsIdle}"
+                        BackgroundColor="{DynamicResource ThemePrimary}" TextColor="{DynamicResource ThemeOnPrimary}"
+                        FontFamily="InterBold" FontSize="15" CornerRadius="12" HeightRequest="44" Padding="20,0" />
+            </Grid>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

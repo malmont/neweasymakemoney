@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:GroupInvitationsViewModel"
+             x:Class="Easymakemoney.Views.Lists.GroupInvitationsPage"
+             x:Name="Page"
+             Style="{StaticResource UiPage}"
+             Title="Invitations du groupe">
+
+    <ContentPage.Resources>
+        <Style x:Key="MainButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="{DynamicResource ThemePrimary}" />
+            <Setter Property="TextColor" Value="{DynamicResource ThemeOnPrimary}" />
+            <Setter Property="FontFamily" Value="InterBold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HeightRequest" Value="44" />
+        </Style>
+        <Style x:Key="RefuseButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="#B91C1C" />
+            <Setter Property="BorderColor" Value="{StaticResource UiBorder}" />
+            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="FontFamily" Value="InterSemiBold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HeightRequest" Value="44" />
+        </Style>
+        <Style x:Key="ConsentBox" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource UiSurface}" />
+            <Setter Property="Stroke" Value="{StaticResource UiBorder}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style x:Key="ErrorText" TargetType="Label">
+            <Setter Property="FontFamily" Value="Inter" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="#B91C1C" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Invitations du groupe" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="Rejoindre un groupe de boutiques et confirmer le lien avec le siège." Style="{StaticResource UiBody}" FontSize="13" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <!-- Invitations -->
+                <Label Text="Invitations" Style="{StaticResource UiTitle}" FontSize="17" IsVisible="{Binding ShowContent}" />
+                <Label Text="{x:Static list:GroupInvitationsViewModel.EmptyText}" Style="{StaticResource UiBody}" FontSize="14" IsVisible="{Binding IsInvitationsEmpty}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Invitations}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="list:GroupInvitationItem">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="8">
+                                    <Label Text="{Binding Invitation.GroupText}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                    <Label Text="{Binding Invitation.HeadText}" IsVisible="{Binding Invitation.HasHead}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding Invitation.ExpiresText}" IsVisible="{Binding Invitation.HasExpires}" FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+
+                                    <Border Style="{StaticResource ConsentBox}" IsVisible="{Binding Invitation.HasConsent}">
+                                        <Label Text="{Binding Invitation.Consent}" Style="{StaticResource UiBody}" FontSize="13" LineBreakMode="WordWrap" />
+                                    </Border>
+                                    <HorizontalStackLayout Spacing="8">
+                                        <CheckBox IsChecked="{Binding IsConsentChecked}" Color="{DynamicResource ThemePrimary}" VerticalOptions="Center" />
+                                        <Label Text="J'ai lu et j'accepte" Style="{StaticResource UiBody}" FontSize="14" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+
+                                    <VerticalStackLayout Spacing="8" IsVisible="{Binding Invitation.HasSameCompanyConsent}">
+                                        <Border Style="{StaticResource ConsentBox}">
+                                            <Label Text="{Binding Invitation.SameCompanyConsent}" Style="{StaticResource UiBody}" FontSize="13" LineBreakMode="WordWrap" />
+                                        </Border>
+                                        <HorizontalStackLayout Spacing="8">
+                                            <CheckBox IsChecked="{Binding IsSameCompanyChecked}" Color="{DynamicResource ThemePrimary}" VerticalOptions="Center" />
+                                            <Label Text="Même entreprise (facultatif)" Style="{StaticResource UiBody}" FontSize="14" VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+
+                                    <Label Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">
+                                        <Button Text="Refuser" Style="{StaticResource RefuseButton}"
+                                                Command="{Binding Path=BindingContext.RefuseCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="1" Text="Accepter" Style="{StaticResource MainButton}" IsEnabled="{Binding CanAccept}"
+                                                Command="{Binding Path=BindingContext.AcceptCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Même entreprise -->
+                <HorizontalStackLayout Spacing="4" Margin="0,12,0,0" IsVisible="{Binding ShowContent}">
+                    <components:UiTerm Term="meme-entreprise" FontSize="17" FontFamily="InterBold" />
+                </HorizontalStackLayout>
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding IsLinked}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding LinkedText}" FontFamily="InterSemiBold" FontSize="15" TextColor="#15803D" />
+                        <Button Text="Retirer le lien" Style="{StaticResource RefuseButton}" Command="{Binding RemoveSameCompanyCommand}" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding HasSameCompanyRequest}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding SameCompanyRequestTitle}" Style="{StaticResource UiTitle}" FontSize="16" />
+                        <Label Text="{Binding SameCompanyRequest.HeadText, FallbackValue=''}" IsVisible="{Binding SameCompanyRequest.HasHead, FallbackValue=False}" Style="{StaticResource UiBody}" FontSize="13" />
+                        <Label Text="{Binding SameCompanyRequest.ExpiresText, FallbackValue=''}" IsVisible="{Binding SameCompanyRequest.HasExpires, FallbackValue=False}" FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+                        <Border Style="{StaticResource ConsentBox}">
+                            <Label Text="{Binding SameCompanyRequest.Consent, FallbackValue=''}" Style="{StaticResource UiBody}" FontSize="13" LineBreakMode="WordWrap" />
+                        </Border>
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox IsChecked="{Binding IsSameCompanyConsentChecked}" Color="{DynamicResource ThemePrimary}" VerticalOptions="Center" />
+                            <Label Text="J'ai lu et j'accepte" Style="{StaticResource UiBody}" FontSize="14" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding SameCompanyError}" IsVisible="{Binding HasSameCompanyError}" Style="{StaticResource ErrorText}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">
+                            <Button Text="Refuser" Style="{StaticResource RefuseButton}" Command="{Binding RefuseSameCompanyCommand}" />
+                            <Button Grid.Column="1" Text="Confirmer" Style="{StaticResource MainButton}" IsEnabled="{Binding CanConfirmSameCompany}"
+                                    Command="{Binding ConfirmSameCompanyCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <Label Text="{x:Static list:GroupInvitationsViewModel.NoSameCompanyText}" Style="{StaticResource UiBody}" FontSize="14" IsVisible="{Binding ShowNoSameCompany}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

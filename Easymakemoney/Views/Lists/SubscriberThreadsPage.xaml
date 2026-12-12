@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:SubscriberThreadsViewModel"
+             x:Class="Easymakemoney.Views.Lists.SubscriberThreadsPage"
+             x:Name="Page"
+             Style="{StaticResource UiPage}"
+             Title="Messages des abonnés">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Messages des abonnés" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="Un fil par abonnement : touchez-le pour lire et répondre." Style="{StaticResource UiBody}" FontSize="13" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Threads}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:SubscriberThread">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Path=BindingContext.OpenCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Spacing="3">
+                                        <Label Text="{Binding CustomerText}" Style="{StaticResource UiTitle}" FontSize="16" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Plan}" IsVisible="{Binding HasPlan}" Style="{StaticResource UiBody}" FontSize="13" />
+                                        <Label Text="{Binding LastText}" IsVisible="{Binding HasLast}" Style="{StaticResource UiBody}" FontSize="12" />
+                                    </VerticalStackLayout>
+                                    <Border Grid.Column="1" IsVisible="{Binding HasUnread}" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{DynamicResource ThemePrimaryTint}" Padding="8,3" VerticalOptions="Start">
+                                        <Label Text="{Binding UnreadText}" FontFamily="InterSemiBold" FontSize="12" TextColor="{DynamicResource ThemePrimary}" />
+                                    </Border>
+                                </Grid>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

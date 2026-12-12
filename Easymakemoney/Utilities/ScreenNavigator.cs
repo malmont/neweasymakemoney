@@ -20,7 +20,7 @@ namespace Easymakemoney.Utilities
             {
                 "documents.scan" or "campagnes.new" or "stock.low" or "articles" or "locations" or "pertes.home" or "pertes.constats"
                     or "pertes.exercices" or "tresorerie" or "conseils" or "simulateur" or "groupe.transferts" or "pertes.boitiers"
-                    or "commandes.a_expedier" or "caisse.sante" => true,
+                    or "commandes.a_expedier" or "caisse.sante" or "groupe.invitations" or "abonnements.messages" => true,
                 "reservations" => IsPendingReservations(values),
                 "periode.budget" => Int("periodId") > 0,
                 "pertes.constat" => Int("id") > 0,
@@ -136,6 +136,14 @@ namespace Easymakemoney.Utilities
 
                 case "caisse.sante":
                     await shell.GoToAsync(nameof(PosHealthPage));
+                    return true;
+
+                case "groupe.invitations":
+                    await shell.GoToAsync(nameof(GroupInvitationsPage));
+                    return true;
+
+                case "abonnements.messages":
+                    await shell.GoToAsync(nameof(SubscriberThreadsPage));
                     return true;
 
                 case "documents.review" when Int("documentId") > 0:

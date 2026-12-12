@@ -148,6 +148,18 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
+        private async Task NavigateToGroupInvitations()
+        {
+            await NavigateAsync(nameof(GroupInvitationsPage));
+        }
+
+        [RelayCommand]
+        private async Task NavigateToSubscriberThreads()
+        {
+            await NavigateAsync(nameof(SubscriberThreadsPage));
+        }
+
+        [RelayCommand]
         private async Task NavigateToPreparation()
         {
             await NavigateAsync(nameof(PreparationPage));
