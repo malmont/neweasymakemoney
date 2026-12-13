@@ -253,4 +253,58 @@ public class PrevDashboardPlanTests : IDisposable
         Assert.Empty(followUp.Caveats);
         Assert.Equal(string.Empty, followUp.HeaderText);
     }
+
+    // --- PREV-CLAIR : aujourd'hui compris, période finie ---
+
+    [Fact]
+    public void FollowUp_Header_ReadsDayIndex_NotElapsedDays()
+    {
+        var plan = Plan();
+        plan["window"] = JObject.Parse("""{ "from": "2026-12-01", "to": "2027-02-28", "days": 90, "elapsedDays": 12, "dayIndex": 13, "todayShare": 0.5 }""");
+        plan["period"]!["name"] = "Hiver 2026-2027";
+        var followUp = new PlanFollowUpViewModel();
+
+        followUp.Apply(PrevRules.ReadDashboardPlan(plan), "EUR");
+
+        Assert.Equal("Hiver 2026-2027 · jour 13 sur 90", followUp.HeaderText);
+    }
+
+    [Fact]
+    public void FollowUp_Header_WithoutDayIndex_NameOnly()
+    {
+        var plan = Plan();
+        plan["window"] = JObject.Parse("""{ "from": "2026-12-01", "to": "2026-12-31", "days": 31, "elapsedDays": 10 }""");
+        var followUp = new PlanFollowUpViewModel();
+
+        followUp.Apply(PrevRules.ReadDashboardPlan(plan), "EUR");
+
+        Assert.Equal("2026-12", followUp.HeaderText);
+    }
+
+    [Fact]
+    public void FollowUp_FinishedPeriod_HasItsBlock_WithItsBadges()
+    {
+        var plan = Plan();
+        plan["period"] = JObject.Parse("""{ "id": 5, "periodKey": "2026-Q3", "name": "Automne 2026", "from": "2026-09-01", "to": "2026-11-30" }""");
+        plan["window"] = JObject.Parse("""{ "from": "2026-09-01", "to": "2026-11-30", "days": 91, "elapsedDays": 91, "dayIndex": 91, "todayShare": null }""");
+        var tracking = PrevRules.ReadDashboardPlan(plan);
+        var followUp = new PlanFollowUpViewModel();
+
+        followUp.Apply(tracking, "EUR");
+
+        Assert.True(followUp.HasTracking);
+        Assert.Equal("Automne 2026 · jour 91 sur 91", followUp.HeaderText);
+        Assert.Equal("✓", tracking!.Badge("shipping")!.Symbol);
+    }
+
+    [Fact]
+    public void FollowUp_PeriodToCome_IsNull_SectionHidden()
+    {
+        var followUp = new PlanFollowUpViewModel();
+
+        followUp.Apply(PrevRules.ReadDashboardPlan(JValue.CreateNull()), "EUR");
+
+        Assert.False(followUp.HasTracking);
+        Assert.Equal(string.Empty, followUp.HeaderText);
+    }
 }

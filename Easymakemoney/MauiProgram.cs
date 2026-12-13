@@ -258,7 +258,6 @@ public static class MauiProgram
 		builder.Services.AddTransient<GroupTransfersPage>();
 		builder.Services.AddTransient<PromotionCreatePage>();
 		builder.Services.AddTransient<PromotionListPage>();
-		builder.Services.AddTransient<PreparationPage>();
 		builder.Services.AddTransient<FixedCostsPage>();
 		builder.Services.AddTransient<LoanListPage>();
 		builder.Services.AddTransient<LoanDetailPage>();
@@ -345,7 +344,6 @@ public static class MauiProgram
 		builder.Services.AddTransient<GroupTransfersViewModel>();
 		builder.Services.AddTransient<PromotionCreateViewModel>();
 		builder.Services.AddTransient<PromotionListViewModel>();
-		builder.Services.AddTransient<PreparationViewModel>();
 		builder.Services.AddTransient<FixedCostsViewModel>();
 		builder.Services.AddTransient<LoanListViewModel>();
 		builder.Services.AddTransient<LoanDetailViewModel>();

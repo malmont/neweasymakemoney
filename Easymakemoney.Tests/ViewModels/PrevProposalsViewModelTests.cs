@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Easymakemoney.Tests.ViewModels;
 
-/// <summary>« Proposez-moi des budgets » (lot PREV-M) : trois scénarios, commentaire de l'IA, choix confirmé par le gérant.</summary>
+/// <summary>« Nouveau plan » (lots PREV-M, PREV-CLAIR) : périodes choisies, trois scénarios, commentaire de l'IA, choix validé par le gérant.</summary>
 [Collection("SiteCurrency")]
 public class PrevProposalsViewModelTests : IDisposable
 {
@@ -47,8 +47,23 @@ public class PrevProposalsViewModelTests : IDisposable
     }
     """;
 
+    /// <summary>§ 19.1 : la période en cours (déjà suivie par la v3) et les suivantes, sur 12 mois.</summary>
+    public const string PeriodsJson = """
+    {
+      "today": "2026-12-13", "frequency": "quarterly", "maxPeriods": 4,
+      "periods": [
+        { "id": 10, "periodKey": "2027-Q2", "name": "Printemps 2027", "from": "2027-03-01", "to": "2027-05-31", "state": "future", "plan": null },
+        { "id": 9, "periodKey": "2027-Q1", "name": "Hiver 2026-2027", "from": "2026-12-01", "to": "2027-02-28", "state": "current", "plan": { "planId": 12, "version": 3, "scope": "periods" } },
+        { "id": 11, "periodKey": "2027-Q3", "name": "Été 2027", "from": "2027-06-01", "to": "2027-08-31", "state": "future", "plan": { "planId": 12, "version": 3, "scope": "periods" } },
+        { "id": 12, "periodKey": "2027-Q4", "name": "Automne 2027", "from": "2027-09-01", "to": "2027-11-30", "state": "future", "plan": null },
+        { "id": 13, "periodKey": "2028-Q1", "name": "Hiver 2027-2028", "from": "2027-12-01", "to": "2028-02-29", "state": "future", "plan": null }
+      ]
+    }
+    """;
+
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
     private readonly FakePrevService _service = new();
+    private readonly FakePreparationService _preparation = new();
     private readonly FakeDialogService _dialog = new();
     private readonly List<TimeSpan> _delays = new();
     private int _backCalls;
@@ -59,6 +74,7 @@ public class PrevProposalsViewModelTests : IDisposable
         SiteCurrency.Reset();
         SiteCurrency.SetCurrency("EUR");
         _service.Proposal = JsonConvert.DeserializeObject<PrevProposalResponse>(ProposalJson)!;
+        _service.Periods = JsonConvert.DeserializeObject<PrevPlannable>(PeriodsJson)!;
     }
 
     public void Dispose()
@@ -80,16 +96,25 @@ public class PrevProposalsViewModelTests : IDisposable
         },
     };
 
-    private PrevProposalsViewModel Create() => new(_service, _dialog)
+    private PrevProposalsViewModel Create(int periodId = 0) => new(_service, _preparation, _dialog)
     {
+        PeriodId = periodId,
         DelayAsync = (delay, _) => { _delays.Add(delay); return Task.CompletedTask; },
         GoBackAsync = () => { _backCalls++; return Task.CompletedTask; },
     };
 
+    /// <summary>L'écran ouvert : la liste des périodes lue, la période en cours pré-choisie.</summary>
+    private async Task<PrevProposalsViewModel> LoadedAsync(int periodId = 0)
+    {
+        var vm = Create(periodId);
+        await vm.LoadAsync();
+        return vm;
+    }
+
     private async Task<PrevProposalsViewModel> ProposedAsync()
     {
         _service.Conversations.Enqueue(Conversation("done", "Le scénario prudent protège la trésorerie."));
-        var vm = Create();
+        var vm = await LoadedAsync();
         await vm.ProposeCommand.ExecuteAsync(null);
         return vm;
     }
@@ -118,7 +143,7 @@ public class PrevProposalsViewModelTests : IDisposable
     {
         _service.Conversations.Enqueue(Conversation("pending"));
         _service.Conversations.Enqueue(Conversation("done", "Le scénario prudent protège la trésorerie."));
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
         await WaitForAsync(() => vm.HasCommentary);
@@ -133,7 +158,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Commentary_StopsAfterMaxPolls_AndCanBeReread()
     {
         _service.Conversations.Enqueue(Conversation("pending"));
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
         await WaitForAsync(() => vm.IsCommentaryStopped);
@@ -152,7 +177,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Commentary_Failed_KeepsTheFigures()
     {
         _service.Conversations.Enqueue(Conversation("failed"));
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
         await WaitForAsync(() => vm.HasCommentary);
@@ -164,10 +189,11 @@ public class PrevProposalsViewModelTests : IDisposable
     [Fact]
     public async Task Commentary_StopsWhenTheScreenCloses()
     {
-        var vm = new PrevProposalsViewModel(_service, _dialog)
+        var vm = new PrevProposalsViewModel(_service, _preparation, _dialog)
         {
             DelayAsync = (delay, token) => Task.Delay(Timeout.InfiniteTimeSpan, token),
         };
+        await vm.LoadAsync();
         await vm.ProposeCommand.ExecuteAsync(null);
         Assert.True(vm.IsCommentaryPending);
 
@@ -269,7 +295,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Propose_ForbiddenForTheDirector_ClosesTheScreenQuietly()
     {
         _service.ProposeExceptions.Enqueue(Refusal("FORBIDDEN", HttpStatusCode.Forbidden));
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
 
@@ -289,7 +315,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Propose_AiRefusals_AreExplained(string code, HttpStatusCode status, string expected)
     {
         _service.ProposeExceptions.Enqueue(Refusal(code, status));
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
 
@@ -302,7 +328,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Propose_NoAnswer_IsUncertain_AndOnlyRetriedByHand()
     {
         _service.ProposeExceptions.Enqueue(ApiException.NoConnection());
-        var vm = Create();
+        var vm = await LoadedAsync();
 
         await vm.ProposeCommand.ExecuteAsync(null);
 
@@ -320,7 +346,7 @@ public class PrevProposalsViewModelTests : IDisposable
     public async Task Propose_WhileUncertain_NormalButtonDoesNothing()
     {
         _service.ProposeExceptions.Enqueue(ApiException.NoConnection());
-        var vm = Create();
+        var vm = await LoadedAsync();
         await vm.ProposeCommand.ExecuteAsync(null);
 
         Assert.False(vm.CanPropose);
@@ -333,7 +359,7 @@ public class PrevProposalsViewModelTests : IDisposable
     {
         var vm = await ProposedAsync();
         var gate = new GateDialog();
-        var gated = new PrevProposalsViewModel(_service, gate) { GoBackAsync = () => Task.CompletedTask };
+        var gated = new PrevProposalsViewModel(_service, _preparation, gate) { GoBackAsync = () => Task.CompletedTask };
         foreach (var scenario in vm.Scenarios)
             gated.Scenarios.Add(scenario);
 
@@ -368,7 +394,7 @@ public class PrevProposalsViewModelTests : IDisposable
     [Fact]
     public void ButtonText_ShowsTheCost()
     {
-        Assert.Equal("Proposer trois budgets (2 unités d'IA)", Create().ProposeButtonText);
+        Assert.Equal("Me proposer 3 scénarios (2 unités d'IA)", Create().ProposeButtonText);
     }
 
     private static string Plain(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ');
@@ -501,20 +527,182 @@ public class PrevProposalsViewModelTests : IDisposable
 
         Assert.Equal(2, vm.Scenarios.Count);
         Assert.False(vm.HasCaveats);
-        Assert.Null(Assert.Single(_service.ProposeInputs));
+        var inputs = Assert.Single(_service.ProposeInputs)!;
+        Assert.Equal((9, 9, (string?)null), (inputs.FromId, inputs.ToId, inputs.SalesMethod));
+    }
+
+    // --- PREV-CLAIR : étape 1, les périodes et la méthode des ventes ---
+
+    [Fact]
+    public async Task Load_ReadsThePeriods_PreChoosesTheCurrent_EndsFollowIt()
+    {
+        var vm = await LoadedAsync();
+
+        Assert.Equal(1, _service.PeriodsCalls);
+        Assert.Equal([9, 10, 11, 12, 13], vm.FromChoices.Select(period => period.id));
+        Assert.Equal((9, 9), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.Equal([9, 10, 11, 12], vm.ToChoices.Select(period => period.id));
+        Assert.Equal("Du 13/12/2026 au 28/02/2027 · 3 mois du calendrier", vm.RangeText);
+        Assert.Equal("Déjà planifiée : Hiver 2026-2027 (plan v3)", vm.PlannedInRangeText);
+        Assert.True(vm.CanPropose);
+        Assert.Empty(_preparation.ShortcutCalls);
+        Assert.Equal("Au choix du calcul", vm.SalesMethodLabels[0]);
     }
 
     [Fact]
-    public async Task Propose_WithTheShortcutInputs_SendsThem()
+    public async Task Load_AskedPeriod_IsPreChosen_WithoutTheShortcut()
     {
-        var inputs = new PrevProposalInputs { StartDate = "2027-01-01", Months = 3, SalesMethod = "average", RecommendedMethod = "average" };
-        _service.Conversations.Enqueue(Conversation("done", "ok"));
-        var vm = Create();
-        vm.Inputs = inputs;
+        var vm = await LoadedAsync(periodId: 10);
+
+        Assert.Equal((10, 10), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.Equal([10, 11, 12, 13], vm.ToChoices.Select(period => period.id));
+        Assert.Empty(_preparation.ShortcutCalls);
+    }
+
+    [Fact]
+    public async Task Load_AskedPeriodNotInTheList_TheShortcutGivesTheRange()
+    {
+        _preparation.ShortcutResult = JsonConvert.DeserializeObject<PreparationShortcut>("""
+            { "period": { "id": 8, "periodKey": "2026-Q4", "name": "Automne 2026", "from": "2026-09-01", "to": "2026-11-30" },
+              "inputs": { "periods": { "fromId": 10, "toId": 11 } } }
+            """)!;
+
+        var vm = await LoadedAsync(periodId: 8);
+
+        Assert.Equal([8], _preparation.ShortcutCalls);
+        Assert.Equal((10, 11), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.False(vm.HasRangeProblem);
+    }
+
+    [Theory]
+    [InlineData("PERIOD_CLOSED", HttpStatusCode.Conflict, "clôturée")]
+    [InlineData("PERIOD_ENDED", HttpStatusCode.Conflict, "terminée")]
+    [InlineData("PERIOD_NOT_FOUND", HttpStatusCode.NotFound, "n'existe plus")]
+    public async Task Load_AskedPeriodRefusedByTheShortcut_ExplainsUnderTheChoice_KeepsTheCurrent(string code, HttpStatusCode status, string expected)
+    {
+        _preparation.ShortcutException = Refusal(code, status);
+
+        var vm = await LoadedAsync(periodId: 8);
+
+        Assert.Contains(expected, vm.RangeProblem);
+        Assert.Equal((9, 9), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.Empty(_dialog.ShownErrors);
+    }
+
+    [Fact]
+    public async Task ChangingTheStart_KeepsTheEndIfStillOffered_ElseBringsItBack()
+    {
+        var vm = await LoadedAsync();
+        vm.SelectedTo = vm.ToChoices.Single(period => period.id == 11);
+
+        vm.SelectedFrom = vm.FromChoices.Single(period => period.id == 10);
+        Assert.Equal((10, 11), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.Equal([10, 11, 12, 13], vm.ToChoices.Select(period => period.id));
+
+        vm.SelectedFrom = vm.FromChoices.Single(period => period.id == 12);
+        Assert.Equal((12, 12), (vm.SelectedFrom!.id, vm.SelectedTo!.id));
+        Assert.Equal("Du 01/09/2027 au 30/11/2027 · 3 mois du calendrier", vm.RangeText);
+    }
+
+    [Fact]
+    public async Task Propose_SendsTheChosenRangeAndMethod_NeverMonths()
+    {
+        var vm = await LoadedAsync();
+        vm.SelectedTo = vm.ToChoices.Single(period => period.id == 10);
+        vm.SalesMethodIndex = 2;
 
         await vm.ProposeCommand.ExecuteAsync(null);
 
-        Assert.True(vm.HasInputs);
-        Assert.Same(inputs, Assert.Single(_service.ProposeInputs));
+        var inputs = Assert.Single(_service.ProposeInputs)!;
+        Assert.Equal((9, 10, "average"), (inputs.FromId, inputs.ToId, inputs.SalesMethod));
+    }
+
+    [Fact]
+    public async Task ChangingTheRangeOrTheMethod_RemovesTheScenarios_NeverValidatesAnOldRange()
+    {
+        var vm = await ProposedAsync();
+        Assert.True(vm.HasScenarios);
+
+        vm.SelectedTo = vm.ToChoices.Single(period => period.id == 10);
+        Assert.False(vm.HasScenarios);
+        Assert.Empty(vm.Scenarios);
+
+        await vm.ProposeCommand.ExecuteAsync(null);
+        Assert.True(vm.HasScenarios);
+        vm.SalesMethodIndex = 3;
+        Assert.False(vm.HasScenarios);
+    }
+
+    [Theory]
+    [InlineData("""{ "code": "VALIDATION_FAILED", "fields": { "periods": "NOT_CONSECUTIVE" } }""", "VALIDATION_FAILED", HttpStatusCode.UnprocessableEntity, "se suivre")]
+    [InlineData("""{ "code": "VALIDATION_FAILED", "fields": { "periods": "TOO_LONG" } }""", "VALIDATION_FAILED", HttpStatusCode.UnprocessableEntity, "12 mois")]
+    [InlineData("""{ "code": "PERIOD_ENDED" }""", "PERIOD_ENDED", HttpStatusCode.Conflict, "terminée")]
+    public async Task Propose_PeriodRefusal_IsSaidUnderTheChoice_NoErrorWindow(string body, string code, HttpStatusCode status, string expected)
+    {
+        _service.ProposeExceptions.Enqueue(Refusal(code, status, JObject.Parse(body)));
+        var vm = await LoadedAsync();
+
+        await vm.ProposeCommand.ExecuteAsync(null);
+
+        Assert.Contains(expected, vm.RangeProblem);
+        Assert.Empty(_dialog.ShownInfos);
+        Assert.Empty(_dialog.ShownErrors);
+        Assert.False(vm.HasScenarios);
+
+        await vm.ProposeCommand.ExecuteAsync(null);
+        Assert.False(vm.HasRangeProblem);
+    }
+
+    [Fact]
+    public async Task NoPeriodToPlan_SaysSo_AndNothingCanBeAsked()
+    {
+        _service.Periods = new PrevPlannable { periods = new() };
+        var vm = await LoadedAsync();
+
+        Assert.True(vm.ShowNoPeriods);
+        Assert.False(vm.CanPropose);
+        await vm.ProposeCommand.ExecuteAsync(null);
+        Assert.Equal(0, _service.ProposeCalls);
+    }
+
+    [Fact]
+    public async Task Load_Forbidden_ClosesTheScreenQuietly()
+    {
+        _service.PeriodsException = Refusal("FORBIDDEN", HttpStatusCode.Forbidden);
+        var vm = await LoadedAsync();
+
+        Assert.True(vm.IsClosed);
+        Assert.False(vm.CanPropose);
+        Assert.False(vm.ShowNoPeriods);
+        Assert.Empty(_dialog.ShownErrors);
+    }
+
+    [Fact]
+    public async Task Choose_TheConfirmation_SaysWhatThePlanTakesFromTheFollowedPlans()
+    {
+        _service.Proposal = Changed(json => json["scenarios"]![1]!["simulation"]!["replaces"] = JArray.Parse("""
+            [ { "planId": 12, "version": 3, "scope": "periods", "takes": [ { "id": 10, "name": "Printemps 2027" } ],
+                "keeps": [ { "id": 9, "name": "Hiver" }, { "id": 11, "name": "Été" } ] } ]
+            """));
+        var vm = await ProposedAsync();
+
+        Assert.Equal("Ce plan reprend Printemps 2027 de la v3 ; la v3 reste suivie pour Hiver et Été.", vm.Scenarios[1].ReplacesText);
+        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[1]);
+
+        Assert.Contains("Ce plan reprend Printemps 2027 de la v3 ; la v3 reste suivie pour Hiver et Été.", _dialog.ConfirmCalls.Single().Message);
+        Assert.Single(_service.ValidateBodies);
+    }
+
+    [Fact]
+    public async Task Choose_PeriodClosedMeanwhile_IsExplained_NothingElse()
+    {
+        var vm = await ProposedAsync();
+        _service.ValidateExceptions.Enqueue(Refusal("PERIOD_CLOSED", HttpStatusCode.Conflict));
+
+        await vm.ChooseCommand.ExecuteAsync(vm.Scenarios[0]);
+
+        Assert.Contains("clôturée", _dialog.ShownInfos.Single());
+        Assert.Equal(0, _backCalls);
+        Assert.Empty(_dialog.ShownErrors);
     }
 }

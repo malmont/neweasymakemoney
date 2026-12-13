@@ -44,9 +44,9 @@ namespace Easymakemoney.Utilities
         public static string PeriodRoute(int periodId) =>
             periodId > 0 ? $"{nameof(DashBoardCollectionPage)}?PeriodId={periodId}" : nameof(DashBoardCollectionPage);
 
-        /// <summary>Route du raccourci « Préparer une période » ; sans identifiant, la période en cours.</summary>
-        public static string PreparationRoute(int periodId) =>
-            periodId > 0 ? $"{nameof(PreparationPage)}?PeriodId={periodId}" : nameof(PreparationPage);
+        /// <summary>Route de « Nouveau plan » avec la période pré-choisie ; sans identifiant, la période en cours.</summary>
+        public static string NewPlanRoute(int periodId) =>
+            periodId > 0 ? $"{nameof(PrevProposalsPage)}?PeriodId={periodId}" : nameof(PrevProposalsPage);
 
         public static async Task<bool> OpenAsync(string? screen, JToken? parameters, JToken? figures = null,
             string? title = null, string? intro = null, string? currency = null, HomeTile? tile = null)
@@ -182,14 +182,14 @@ namespace Easymakemoney.Utilities
                     return true;
 
                 case "simulateur":
-                    // Sans periodId : « Mon plan » (lot PREV-M), budgets du plan et « Est-ce que je peux dépenser… ? ».
+                    // Sans periodId : les Prévisions (« Mon plan », « Puis-je dépenser ? », « Nouveau plan »).
                     await shell.GoToAsync(nameof(PrevPlanPage));
                     return true;
 
                 case "preparation":
                 case "periode.preparation":
-                    // « Préparer une période » : raccourci vers les budgets proposés ; sans periodId, la période en cours.
-                    await shell.GoToAsync(PreparationRoute(Int("periodId")));
+                    // Anciens codes de « Préparer une période » (retiré) : « Nouveau plan » avec la période pré-choisie.
+                    await shell.GoToAsync(NewPlanRoute(Int("periodId")));
                     return true;
 
                 case "periode":

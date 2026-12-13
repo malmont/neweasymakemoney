@@ -7,6 +7,12 @@ namespace Easymakemoney.Tests.Fakes;
 public class FakePrevService : IPrevService
 {
     public PrevCurrentPlan? CurrentPlan { get; set; }
+    public PrevPlannable Periods { get; set; } = new();
+    public PrevPlanMonths? PlanMonths { get; set; }
+    public Exception? PeriodsException { get; set; }
+    public Exception? MonthsException { get; set; }
+    public int PeriodsCalls { get; private set; }
+    public int MonthsCalls { get; private set; }
     public PrevSpendResult SpendResult { get; set; } = new();
     public PrevProposalResponse Proposal { get; set; } = new();
     public PrevPlanCreated Created { get; set; } = new() { plan = new PrevCurrentPlan { id = 1, version = 1 } };
@@ -23,7 +29,7 @@ public class FakePrevService : IPrevService
     public int ProposeCalls { get; private set; }
     public int ConversationCalls { get; private set; }
     public List<IReadOnlyDictionary<string, object>> SpendBodies { get; } = new();
-    public List<PrevProposalInputs?> ProposeInputs { get; } = new();
+    public List<PrevPlanInputs?> ProposeInputs { get; } = new();
     public List<JObject> ValidateBodies { get; } = new();
 
     private ConsoleConversation _lastConversation = new();
@@ -44,7 +50,23 @@ public class FakePrevService : IPrevService
         return Task.FromResult(SpendResult);
     }
 
-    public Task<PrevProposalResponse> ProposeAsync(PrevProposalInputs? inputs = null)
+    public Task<PrevPlannable> GetPeriodsAsync()
+    {
+        PeriodsCalls++;
+        if (PeriodsException != null)
+            throw PeriodsException;
+        return Task.FromResult(Periods);
+    }
+
+    public Task<PrevPlanMonths?> GetPlanMonthsAsync()
+    {
+        MonthsCalls++;
+        if (MonthsException != null)
+            throw MonthsException;
+        return Task.FromResult(PlanMonths);
+    }
+
+    public Task<PrevProposalResponse> ProposeAsync(PrevPlanInputs? inputs = null)
     {
         ProposeCalls++;
         ProposeInputs.Add(inputs);

@@ -1,6 +1,6 @@
 namespace Easymakemoney.Services
 {
-    /// <summary>« Préparer une période » : raccourci vers les Prévisions (GET gestion/preparation/raccourci).</summary>
+    /// <summary>Raccourci d'une période vers « Nouveau plan » (GET gestion/preparation/raccourci) : la plage de périodes à pré-choisir.</summary>
     public interface IPreparationService
     {
         Task<PreparationShortcut> GetShortcutAsync(int periodId);

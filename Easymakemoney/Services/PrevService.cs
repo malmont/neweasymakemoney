@@ -26,7 +26,22 @@ namespace Easymakemoney.Services
             }
         }
 
-        public async Task<PrevProposalResponse> ProposeAsync(PrevProposalInputs? inputs = null) =>
+        public async Task<PrevPlannable> GetPeriodsAsync() =>
+            await _httpService.GetAsync<PrevPlannable>($"{Route}/periodes?locale=fr") ?? new PrevPlannable();
+
+        public async Task<PrevPlanMonths?> GetPlanMonthsAsync()
+        {
+            try
+            {
+                return await _httpService.GetAsync<PrevPlanMonths?>($"{Route}/plans/current/mois?locale=fr");
+            }
+            catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound || ex.ApiError.Code == "NO_PLAN")
+            {
+                return null;
+            }
+        }
+
+        public async Task<PrevProposalResponse> ProposeAsync(PrevPlanInputs? inputs = null) =>
             await _httpService.PostAsyncWithAuth<PrevProposalResponse>($"{Route}/propositions", PrevProposalRules.ProposeBody(inputs))
             ?? new PrevProposalResponse();
 

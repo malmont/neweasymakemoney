@@ -253,4 +253,13 @@ public class AlertsViewModelTests
 
         Assert.Equal(expected, ScreenNavigator.CanOpen(screen, token));
     }
+
+    /// <summary>« Préparer une période » est retiré : ses codes d'écran ouvrent « Nouveau plan » avec la période pré-choisie.</summary>
+    [Theory]
+    [InlineData(12, "PrevProposalsPage?PeriodId=12")]
+    [InlineData(0, "PrevProposalsPage")]
+    public void NewPlanRoute_OldPreparationCodes_OpenNewPlanWithThePeriod(int periodId, string expected)
+    {
+        Assert.Equal(expected, ScreenNavigator.NewPlanRoute(periodId));
+    }
 }

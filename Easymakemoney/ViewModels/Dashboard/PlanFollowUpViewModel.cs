@@ -1,9 +1,10 @@
 namespace Easymakemoney.ViewModels.Dashboard
 {
     /// <summary>
-    /// « Suivi du plan » de la période en cours (lot PREV-M, fusion dans le tableau de bord) : postes et reste à dépenser,
-    /// ventes contre le plan, rentabilité et mises en garde. Rempli depuis la clé « plan » de GET dashboard/collection/{id},
-    /// qui reprend la réponse de gestion/prev/suivi ; affiché par le composant PlanFollowUpView.
+    /// « Suivi du plan » de la période affichée (lot PREV-M, fusion dans le tableau de bord ; PREV-CLAIR) : postes et reste à
+    /// dépenser, ventes contre le plan, rentabilité et mises en garde. Rempli depuis la clé « plan » de GET dashboard/collection/{id},
+    /// qui reprend la réponse de gestion/prev/suivi : période en cours = suivi en direct, période finie = suivi de SON plan sur toute
+    /// sa fenêtre, période à venir ou sans plan = null (section cachée). Affiché par le composant PlanFollowUpView.
     /// </summary>
     public partial class PlanFollowUpViewModel : ObservableObject
     {
@@ -77,10 +78,9 @@ namespace Easymakemoney.ViewModels.Dashboard
             OverallColor = PrevRules.ColorOf(tracking.color);
 
             var window = tracking.window;
-            var periodName = tracking.period?.name ?? tracking.period?.periodKey ?? "Période en cours";
-            HeaderText = window is { days: > 0 }
-                ? $"{periodName} · jour {window.elapsedDays} sur {window.days}"
-                : periodName;
+            // « jour {dayIndex} sur {days} », aujourd'hui compris (§ 20.8) ; sans dayIndex, le nom seul.
+            var periodName = tracking.period?.name ?? tracking.period?.periodKey ?? "Période";
+            HeaderText = window?.DayText is { Length: > 0 } day ? $"{periodName} · {day}" : periodName;
 
             foreach (var line in tracking.FollowUpLines())
             {

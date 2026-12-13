@@ -173,7 +173,6 @@ public sealed class StockLowAndAllListsViewModelTests : IDisposable
         await vm.NavigateToAdvertisingCommand.ExecuteAsync(null);
         await vm.NavigateToTripsCommand.ExecuteAsync(null);
         await vm.NavigateToToReceiveCommand.ExecuteAsync(null);
-        await vm.NavigateToPreparationCommand.ExecuteAsync(null);
         await vm.NavigateToPromotionsCommand.ExecuteAsync(null);
         await vm.NavigateToVariantPromotionsCommand.ExecuteAsync(null);
         await vm.NavigateToPriceBatchesCommand.ExecuteAsync(null);
@@ -190,7 +189,6 @@ public sealed class StockLowAndAllListsViewModelTests : IDisposable
                 "CampaignListPage",
                 "TripListPage",
                 "ToReceivePage",
-                "PreparationPage",
                 "PromotionListPage",
                 "VariantPromotionListPage",
                 "PriceBatchListPage",

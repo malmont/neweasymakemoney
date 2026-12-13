@@ -113,7 +113,7 @@ namespace Easymakemoney.ViewModels.Dashboard
 
         public bool HasPeriodResult => PeriodResult != null;
 
-        // --- Suivi du plan de prévisions (clé « plan » du tableau de bord, période en cours seulement) ---
+        // --- Suivi du plan de prévisions (clé « plan » du tableau de bord : période en cours ou finie ; null à venir ou sans plan) ---
 
         public PlanFollowUpViewModel PlanFollowUp { get; } = new();
 
@@ -169,7 +169,7 @@ namespace Easymakemoney.ViewModels.Dashboard
                 await ScrollToPlanAsync(badge.Key);
         }
 
-        /// <summary>« Ouvrir mes prévisions » : l'écran « Mon plan ».</summary>
+        /// <summary>« Ouvrir mes prévisions » : l'écran « Prévisions » (Mon plan, Puis-je dépenser ?, Nouveau plan).</summary>
         [RelayCommand]
         private Task OpenForecasts() => NavigateAsync(nameof(PrevPlanPage));
 

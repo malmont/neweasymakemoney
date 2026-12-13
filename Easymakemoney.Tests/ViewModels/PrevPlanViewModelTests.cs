@@ -63,7 +63,8 @@ public class PrevPlanViewModelTests : IDisposable
 
         Assert.True(vm.IsLoaded);
         Assert.True(vm.HasNoPlan);
-        Assert.Contains("gestion web", vm.NoPlanText);
+        Assert.Contains("Nouveau plan", vm.NoPlanText);
+        Assert.True(vm.SpendNeedsPlan);
         Assert.False(vm.HasPlan);
         Assert.False(vm.ShowSpendForm);
         Assert.Empty(_dialog.ShownErrors);
@@ -71,7 +72,7 @@ public class PrevPlanViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Load_WithPlan_FillsTheBudgets_WithoutReadingTheFollowUp()
+    public async Task Load_OldFreePlan_KeepsItsBudgetsByDates_WithoutReadingTheFollowUp()
     {
         _service.CurrentPlan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PrevTests.CurrentPlanJson);
         var vm = Create();
@@ -80,8 +81,11 @@ public class PrevPlanViewModelTests : IDisposable
 
         Assert.True(vm.HasPlan);
         Assert.False(vm.HasNoPlan);
-        Assert.Equal("Plan version 2, du 25/07/2051 au 22/09/2051", vm.PlanText);
-        Assert.Equal(2, vm.Budgets.Count);
+        Assert.Equal("Plan en cours du 25/07/2051 au 22/09/2051, validé le 03/12/2026", vm.PlanText);
+        Assert.Equal("Version 2 · suivi", vm.PlanStateText);
+        Assert.Equal(2, vm.PlanPeriods.Count);
+        Assert.Contains("Achats de stock", vm.PlanPeriods[0].BudgetText);
+        Assert.False(vm.SpendNeedsPlan);
         Assert.Contains("13/09/2051", vm.PendingText);
         Assert.True(vm.ShowSpendForm);
         Assert.Equal(1, _service.PlanCalls);
@@ -318,5 +322,120 @@ public class PrevPlanViewModelTests : IDisposable
         await vm.CheckSpendCommand.ExecuteAsync(null);
 
         Assert.Empty(_service.SpendBodies);
+    }
+
+    // --- PREV-CLAIR : « Mon plan » en clair, impacts de « Puis-je dépenser ? » ---
+
+    private async Task<PrevPlanViewModel> LoadedWithPeriodsPlanAsync()
+    {
+        _service.CurrentPlan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PrevClairTests.PeriodsPlanJson);
+        _service.PlanMonths = JsonConvert.DeserializeObject<PrevPlanMonths>(PrevClairTests.MonthsJson);
+        _service.SpendResult = JsonConvert.DeserializeObject<PrevSpendResult>(PrevTests.SpendJson)!;
+        var vm = Create();
+        await vm.LoadAsync();
+        return vm;
+    }
+
+    [Fact]
+    public async Task Load_PeriodsPlan_SentenceStatePeriodsAndMonths()
+    {
+        var vm = await LoadedWithPeriodsPlanAsync();
+
+        Assert.Equal("Plan en cours du 13/12/2026 au 31/08/2027, validé le 10/12/2026", vm.PlanText);
+        Assert.Equal("Version 3 · suivi", vm.PlanStateText);
+        Assert.Equal(["Suivie par ce plan", "Reprise par la v5", "Suivie par ce plan"], vm.PlanPeriods.Select(row => row.StatusText));
+        Assert.True(vm.HasMonths);
+        Assert.Equal(3, vm.Months.Count);
+        Assert.Equal(1, _service.MonthsCalls);
+    }
+
+    [Fact]
+    public async Task Load_WithoutPlan_MonthsAreNotRead()
+    {
+        var vm = Create();
+
+        await vm.LoadAsync();
+
+        Assert.Equal(0, _service.MonthsCalls);
+        Assert.False(vm.HasMonths);
+    }
+
+    [Fact]
+    public async Task Load_MonthsRefused_PlanStillShown_NoErrorWindow()
+    {
+        _service.MonthsException = Refusal("FORBIDDEN", HttpStatusCode.Forbidden);
+
+        var vm = await LoadedWithPeriodsPlanAsync();
+
+        Assert.True(vm.HasPlan);
+        Assert.False(vm.HasMonths);
+        Assert.Equal(3, vm.PlanPeriods.Count);
+        Assert.Empty(_dialog.ShownErrors);
+    }
+
+    [Fact]
+    public async Task CheckSpend_Impacts_ShownAsServed_OldRowsAndBudgetLineHidden()
+    {
+        var vm = await LoadedWithPeriodsPlanAsync();
+        _service.SpendResult.impacts = JsonConvert.DeserializeObject<List<PrevSpendImpact>>(PrevClairTests.ImpactsJson);
+        _service.SpendResult.verdict = "affordable_unprofitable";
+        FillSpend(vm, category: 1, date: new DateTime(2026, 12, 20));
+
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasImpacts);
+        Assert.False(vm.HasSpendRows);
+        Assert.Equal(4, vm.SpendImpacts.Count);
+        Assert.Equal("Publicité · Hiver 2026-2027", vm.SpendImpacts[0].Title);
+        Assert.True(vm.SpendImpacts[0].Highlight);
+        Assert.Empty(vm.SpendRows);
+        Assert.Equal(string.Empty, vm.SpendBudgetText);
+        Assert.Equal("Possible, mais vous passez sous le point mort.", vm.VerdictText);
+    }
+
+    [Fact]
+    public async Task CheckSpend_WithoutImpacts_TheBeforeAfterRowsRemain()
+    {
+        var vm = await LoadedWithPlanAsync();
+        FillSpend(vm);
+
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HasImpacts);
+        Assert.True(vm.HasSpendRows);
+        Assert.Empty(vm.SpendImpacts);
+        Assert.Equal(5, vm.SpendRows.Count);
+    }
+
+    [Fact]
+    public async Task CheckSpend_DateInALaterPlannedPeriod_IsAccepted_BeyondIsRefused()
+    {
+        var vm = await LoadedWithPeriodsPlanAsync();
+        FillSpend(vm, date: new DateTime(2027, 6, 15));
+
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+        Assert.Single(_service.SpendBodies);
+        Assert.Equal("2027-06-15", _service.SpendBodies[0]["date"]);
+
+        FillSpend(vm, date: new DateTime(2027, 9, 1));
+        await vm.CheckSpendCommand.ExecuteAsync(null);
+        Assert.Single(_service.SpendBodies);
+        Assert.Contains("31/08/2027", vm.DateError);
+    }
+
+    [Fact]
+    public async Task OpenProposals_OpensNewPlan()
+    {
+        var routes = new List<string>();
+        var vm = Create();
+        vm.NavigateAsync = route =>
+        {
+            routes.Add(route);
+            return Task.CompletedTask;
+        };
+
+        await vm.OpenProposalsCommand.ExecuteAsync(null);
+
+        Assert.Equal(["PrevProposalsPage"], routes);
     }
 }

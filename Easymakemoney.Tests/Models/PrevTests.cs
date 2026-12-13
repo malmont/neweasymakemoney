@@ -35,7 +35,7 @@ public class PrevTests : IDisposable
     {
       "plan": { "id": 1, "version": 2, "from": "2026-12-01", "to": "2027-02-28" },
       "period": { "id": 7, "periodKey": "2026-12", "from": "2026-12-01", "to": "2026-12-31" },
-      "window": { "from": "2026-12-01", "to": "2026-12-31", "days": 31, "elapsedDays": 10 },
+      "window": { "from": "2026-12-01", "to": "2026-12-31", "days": 31, "elapsedDays": 10, "dayIndex": 10, "todayShare": 0.5 },
       "color": "red",
       "lines": [
         { "category": "trip", "label": "Voyage", "planned": 0, "actual": 0, "remaining": 0, "ratio": null, "status": "none", "color": "none" },
@@ -211,7 +211,7 @@ public class PrevTests : IDisposable
     [Fact]
     public void Spend_VerdictSymbols_OkErrorWarn()
     {
-        Assert.Equal(new[] { "✓", "✓", "✕", "!" }, PrevRules.Verdicts.Select(PrevRules.VerdictSymbol));
+        Assert.Equal(new[] { "✓", "✓", "!", "✕", "!" }, PrevRules.Verdicts.Select(PrevRules.VerdictSymbol));
     }
 
     [Fact]

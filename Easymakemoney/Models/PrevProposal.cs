@@ -19,34 +19,6 @@ namespace Easymakemoney.Models
         public JToken? caveats { get; set; }
     }
 
-    /// <summary>
-    /// Entrées données à « Me faire proposer des budgets » par le raccourci « Préparer une période » : début, durée en mois,
-    /// méthode des ventes, avec la méthode conseillée par le serveur et sa raison (affichées seulement).
-    /// </summary>
-    public class PrevProposalInputs
-    {
-        public string? StartDate { get; set; }
-        public int? Months { get; set; }
-        public string? SalesMethod { get; set; }
-        public string? RecommendedMethod { get; set; }
-        public string? RecommendedReason { get; set; }
-        public string? PeriodText { get; set; }
-
-        public string RecommendationText => string.IsNullOrWhiteSpace(RecommendedMethod)
-            ? string.Empty
-            : $"Méthode conseillée : {PreparationRules.MethodLabel(RecommendedMethod)}"
-              + (string.IsNullOrWhiteSpace(RecommendedReason) ? string.Empty : $". {RecommendedReason.Trim()}");
-
-        public bool HasRecommendation => RecommendationText.Length > 0;
-
-        public string SummaryText => string.Join(" · ", new[]
-        {
-            StartDate != null ? $"À partir du {PrevRules.Day(StartDate)}" : null,
-            Months is { } months ? $"sur {months} mois" : null,
-            SalesMethod != null ? $"ventes : {PreparationRules.MethodLabel(SalesMethod).ToLowerInvariant()}" : null,
-        }.Where(part => part != null));
-    }
-
     public class PrevCommentaryRef
     {
         public int conversationId { get; set; }
@@ -88,6 +60,21 @@ namespace Easymakemoney.Models
             : $"Publicité ×{PrevProposalRules.Factor(bounds.ads)} · achats ×{PrevProposalRules.Factor(bounds.purchases)} · promotions {(bounds.promotions ? "gardées" : "retirées")}";
 
         public string PeriodText => simulation == null ? string.Empty : $"Du {PrevRules.Range(simulation.from, simulation.to)}";
+
+        /// <summary>« Hiver 2026-2027 et Printemps 2027 » : périodes couvertes (vide pour un plan libre).</summary>
+        public string PeriodsText => PrevPeriodRules.Names(simulation?.periods);
+
+        public bool HasPeriods => PeriodsText.Length > 0;
+
+        /// <summary>Comparaison à l'an dernier rédigée par le serveur, seulement si elle est à montrer.</summary>
+        public string VsLastYearText => simulation?.vsLastYear?.ShownText ?? string.Empty;
+
+        public bool HasVsLastYear => VsLastYearText.Length > 0;
+
+        /// <summary>Ce que valider ce scénario reprend aux plans suivis (replaces[]) ; vide si rien n'est touché.</summary>
+        public string ReplacesText => PrevPeriodRules.ReplacesText(simulation?.replaces);
+
+        public bool HasReplaces => ReplacesText.Length > 0;
 
         public string SalesText => simulation == null ? string.Empty : PrevProposalRules.Range("Ventes", simulation.months.Select(month => month.sales), Currency);
 
@@ -177,6 +164,14 @@ namespace Easymakemoney.Models
         public List<PrevSimulationMonth> months { get; set; } = new();
         public List<string> caveats { get; set; } = new();
         public string? previewHash { get; set; }
+
+        /// <summary>Périodes couvertes (§ 19.3) ; null pour un plan libre.</summary>
+        public List<PrevPeriodRef>? periods { get; set; }
+
+        /// <summary>Plans suivis touchés par la validation (§ 19.4) ; vide si rien.</summary>
+        public List<PrevReplace>? replaces { get; set; }
+
+        public PrevVsLastYear? vsLastYear { get; set; }
     }
 
     public class PrevSimulationMonth
@@ -281,25 +276,22 @@ namespace Easymakemoney.Models
         /// <summary>Codes de mises en garde montrés sur l'écran des budgets proposés.</summary>
         public static readonly IReadOnlyList<string> ShownCaveats = new[]
         {
-            "TARGET_EXCEEDS_STOCK", "UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_ESTIMATED", "TAXES_EXCLUDED",
+            "TARGET_EXCEEDS_STOCK", "UNKNOWN_COST", "AVERAGE_MISSING_USED_PACE", "TAXES_ESTIMATED", "TAXES_EXCLUDED", "ITEMS_AFTER_END",
         };
 
         /// <summary>
-        /// Corps de POST gestion/prev/propositions : la langue à la racine ; les entrées du raccourci dans un objet « inputs »,
-        /// seulement quand il y en a (sinon le serveur part du plan suivi ou de ses valeurs par défaut).
+        /// Corps de POST gestion/prev/propositions : la langue à la racine ; dans « inputs », la plage de périodes
+        /// (periods {fromId, toId}) et la méthode des ventes si le gérant en a choisi une. Jamais de mois ni de dates.
         /// </summary>
-        public static Dictionary<string, object> ProposeBody(PrevProposalInputs? inputs)
+        public static Dictionary<string, object> ProposeBody(PrevPlanInputs? inputs)
         {
             var body = new Dictionary<string, object> { ["locale"] = "fr" };
-            var values = new Dictionary<string, object>();
-            if (inputs?.StartDate is { } start)
-                values["startDate"] = start;
-            if (inputs?.Months is { } months)
-                values["months"] = months;
-            if (inputs?.SalesMethod is { } method)
-                values["salesMethod"] = method;
-            if (values.Count > 0)
-                body["inputs"] = values;
+            if (inputs is not { FromId: > 0, ToId: > 0 })
+                return body;
+            var values = new Dictionary<string, object> { ["periods"] = PrevPeriodRules.PeriodsValue(inputs.FromId, inputs.ToId) };
+            if (!string.IsNullOrWhiteSpace(inputs.SalesMethod))
+                values["salesMethod"] = inputs.SalesMethod;
+            body["inputs"] = values;
             return body;
         }
 
@@ -384,21 +376,40 @@ namespace Easymakemoney.Models
             return JsonConvert.DeserializeObject<PrevSimulation>(json, new JsonSerializerSettings { DateParseHandling = DateParseHandling.None });
         }
 
+        /// <summary>
+        /// Texte de la fenêtre avant « Valider ce plan » : le scénario, ses périodes, ce qu'il reprend aux plans suivis (replaces[]),
+        /// puis ce qui sera écrit.
+        /// </summary>
         public static string ConfirmText(PrevScenario scenario) =>
-            $"{scenario.Title}, {scenario.PeriodText.ToLowerInvariant()}.\n\n"
+            $"{scenario.Title}, {scenario.PeriodText.ToLowerInvariant()}"
+            + (scenario.HasPeriods ? $" ({scenario.PeriodsText})" : string.Empty) + ".\n\n"
+            + (scenario.HasReplaces ? scenario.ReplacesText + "\n\n" : string.Empty)
             + "Le plan sera écrit : les budgets des périodes concernées seront remplacés par ceux du plan"
             + (scenario.inputs?["trip"] is JObject ? ", et le voyage d'achat sera créé" : string.Empty)
             + ". Une période déjà fermée n'est pas touchée.\n\nVous pourrez valider un autre plan plus tard.";
 
-        public static string SkippedText(IReadOnlyCollection<PrevSkippedPeriod> skipped) => skipped.Count == 0
-            ? string.Empty
-            : $"{skipped.Count} période{(skipped.Count > 1 ? "s" : string.Empty)} déjà fermée{(skipped.Count > 1 ? "s" : string.Empty)} n'{(skipped.Count > 1 ? "ont" : "a")} pas été touchée{(skipped.Count > 1 ? "s" : string.Empty)}.";
+        /// <summary>Périodes laissées telles quelles : fermées, ou qui gardent leur propre plan (PERIOD_HAS_OWN_PLAN).</summary>
+        public static string SkippedText(IReadOnlyCollection<PrevSkippedPeriod> skipped)
+        {
+            var own = skipped.Where(period => period.reason == "PERIOD_HAS_OWN_PLAN").ToList();
+            var closed = skipped.Count - own.Count;
+            var sentences = new List<string>();
+            if (closed > 0)
+                sentences.Add($"{closed} période{(closed > 1 ? "s" : string.Empty)} déjà fermée{(closed > 1 ? "s" : string.Empty)} n'{(closed > 1 ? "ont" : "a")} pas été touchée{(closed > 1 ? "s" : string.Empty)}.");
+            if (own.Count > 0)
+                sentences.Add($"{own.Count} période{(own.Count > 1 ? "s gardent leur" : " garde son")} propre plan.");
+            return string.Join(" ", sentences);
+        }
 
         public static string? RefusalText(string? code) => code switch
         {
             "TRIP_OVERLAP" => "Les dates du voyage de ce scénario chevauchent un autre voyage. Changez le voyage dans la gestion web, puis recommencez.",
             "PREVIEW_CHANGED" => "Vos chiffres ont changé depuis le calcul : le scénario a été mis à jour. Vérifiez-le, puis confirmez à nouveau.",
-            _ => PrevRules.RefusalText(code),
+            _ => PrevPeriodRules.CodeText(null, code) ?? PrevRules.RefusalText(code),
         };
+
+        /// <summary>Comme RefusalText, en lisant d'abord un refus de champ des périodes dans le corps (422 fields.periods…).</summary>
+        public static string? RefusalText(string? code, JObject? body) =>
+            PrevPeriodRules.RefusalText(body, code) ?? RefusalText(code);
     }
 }

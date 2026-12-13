@@ -160,12 +160,6 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
-        private async Task NavigateToPreparation()
-        {
-            await NavigateAsync(nameof(PreparationPage));
-        }
-
-        [RelayCommand]
         private async Task NavigateToPromotions()
         {
             await NavigateAsync(nameof(PromotionListPage));

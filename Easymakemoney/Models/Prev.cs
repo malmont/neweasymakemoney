@@ -99,14 +99,30 @@ namespace Easymakemoney.Models
         public string? name { get; set; }
         public string? from { get; set; }
         public string? to { get; set; }
+
+        /// <summary>Nom du serveur (« Hiver 2026-2027 »), sinon sa clé.</summary>
+        public string Label => !string.IsNullOrWhiteSpace(name) ? name.Trim() : !string.IsNullOrWhiteSpace(periodKey) ? periodKey.Trim() : $"Période {id}";
+
+        public string DatesText => from == null || to == null ? string.Empty : $"Du {PrevRules.Range(from, to)}";
     }
 
+    /// <summary>
+    /// Fenêtre suivie, aujourd'hui compris (§ 20.8) : dayIndex vaut 1 le premier jour (0 avant) ; c'est lui qui donne « jour X sur Y ».
+    /// Absent (serveur d'avant), le libellé n'est pas écrit.
+    /// </summary>
     public class PrevWindow
     {
         public string? from { get; set; }
         public string? to { get; set; }
         public int days { get; set; }
         public int elapsedDays { get; set; }
+        public int? dayIndex { get; set; }
+
+        /// <summary>Part du jour comptée dans les ventes attendues ; null hors fenêtre.</summary>
+        public double? todayShare { get; set; }
+
+        /// <summary>« jour 13 sur 90 » ; vide sans dayIndex ou sans durée.</summary>
+        public string DayText => dayIndex is { } index && days > 0 ? $"jour {index} sur {days}" : string.Empty;
     }
 
     public class PrevTrackingLine
@@ -186,6 +202,17 @@ namespace Easymakemoney.Models
         public PrevPending? pending { get; set; }
         public int? tripId { get; set; }
         public List<PrevPlanBudget> budgets { get; set; } = new();
+
+        /// <summary>Vrai tant que le plan suit au moins une période ; absent = non dit.</summary>
+        public bool? followed { get; set; }
+
+        /// <summary>Date et heure de validation (ATOM) ; seul le jour est montré.</summary>
+        public string? validatedAt { get; set; }
+
+        /// <summary>periods = plan par périodes ; free = ancien plan en mois (periods vide).</summary>
+        public string? scope { get; set; }
+
+        public List<PrevPlanPeriod>? periods { get; set; }
     }
 
     public class PrevPending
@@ -234,7 +261,10 @@ namespace Easymakemoney.Models
         public List<string> caveats { get; set; } = new();
         public int cost { get; set; }
 
-        /// <summary>within_plan, affordable, not_affordable ou unknown ; toute autre valeur devient unknown.</summary>
+        /// <summary>Lignes à montrer telles quelles, dans l'ordre servi (§ 20.9) ; absentes avec un serveur d'avant.</summary>
+        public List<PrevSpendImpact>? impacts { get; set; }
+
+        /// <summary>within_plan, affordable, affordable_unprofitable, not_affordable ou unknown ; toute autre valeur devient unknown.</summary>
         public string Verdict => PrevRules.Verdicts.Contains(verdict ?? string.Empty) ? verdict! : "unknown";
     }
 
@@ -256,6 +286,10 @@ namespace Easymakemoney.Models
     public class PrevSpendFigures
     {
         public long? treasuryLowest { get; set; }
+
+        /// <summary>Jour de la trésorerie la plus basse ; null sans solde.</summary>
+        public string? treasuryLowestDate { get; set; }
+
         public long? treasuryEnd { get; set; }
         public long? result { get; set; }
         public long? sales { get; set; }
@@ -278,7 +312,7 @@ namespace Easymakemoney.Models
         /// <summary>Postes acceptés par « Est-ce que je peux dépenser… ? », dans l'ordre du web.</summary>
         public static readonly IReadOnlyList<string> SpendCategories = new[] { "purchases", "advertising", "trip", "other" };
 
-        public static readonly IReadOnlyList<string> Verdicts = new[] { "within_plan", "affordable", "not_affordable", "unknown" };
+        public static readonly IReadOnlyList<string> Verdicts = new[] { "within_plan", "affordable", "affordable_unprofitable", "not_affordable", "unknown" };
 
         public const string EstimatesText = "Estimations : calculées par le serveur à partir de vos chiffres et du plan validé.";
 
@@ -427,9 +461,10 @@ namespace Easymakemoney.Models
 
         public static string ReasonText(string? reason) => reason switch
         {
-            "NO_PLAN" => "Aucun plan validé pour l'instant. Préparez-le dans la gestion web (Prévisions), puis suivez-le ici au jour le jour.",
+            "NO_PLAN" => "Aucun plan en cours pour l'instant. Faites-en un dans « Nouveau plan », puis suivez-le ici au jour le jour.",
             "NO_PERIOD" => "Aucune période en cours : créez la période du moment pour suivre le plan.",
-            "PERIOD_NOT_IN_PLAN" => "La période en cours n'est pas couverte par le plan validé.",
+            "PERIOD_NOT_IN_PLAN" => "Cette période n'est pas couverte par un plan suivi.",
+            "NOT_STARTED" => "Cette période n'a pas encore commencé : son suivi démarrera le premier jour.",
             _ => "Rien à suivre pour l'instant.",
         };
 
@@ -452,6 +487,7 @@ namespace Easymakemoney.Models
         {
             "within_plan" => "Oui : cette dépense tient dans le budget du plan.",
             "affordable" => "Possible : elle dépasse le budget du plan, mais votre trésorerie le supporte.",
+            "affordable_unprofitable" => "Possible, mais vous passez sous le point mort.",
             "not_affordable" => "Déconseillé : votre trésorerie ne le supporterait pas.",
             _ => "Impossible de conclure avec les chiffres disponibles.",
         };
@@ -488,6 +524,11 @@ namespace Easymakemoney.Models
             "AVERAGE_MISSING_USED_PACE" => "Pas assez de périodes passées pour une moyenne : le rythme actuel est utilisé.",
             "TAXES_ESTIMATED" => "Les impôts et taxes sont estimés.",
             "TAXES_EXCLUDED" => "Les impôts et taxes ne sont pas comptés.",
+            "EARLIER_PERIOD_REPLANNED" => "Une période plus tôt a été replanifiée par un plan plus récent : les chiffres de départ de celle-ci viennent encore de l'ancien calcul.",
+            "ITEMS_AFTER_END" => "Des dépenses datées après la fin du plan ne sont pas comptées.",
+            "PERIOD_HAS_OWN_PLAN" => "Cette période garde son propre plan.",
+            "NO_LAST_YEAR" => "Pas de chiffres l'an dernier pour comparer.",
+            "LAST_YEAR_TOO_SMALL" => "Les ventes de l'an dernier sont trop faibles pour une comparaison utile.",
             _ => "Remarque du serveur sur ce calcul.",
         };
 
@@ -554,7 +595,7 @@ namespace Easymakemoney.Models
         /// <summary>Message pour un refus du serveur ; null quand l'erreur doit suivre le circuit habituel.</summary>
         public static string? RefusalText(string? code) => code switch
         {
-            "NO_PLAN" => "Aucun plan validé : la question se pose une fois le plan validé dans la gestion web.",
+            "NO_PLAN" => "Aucun plan suivi pour cette date : la question se pose sur les budgets d'un plan en cours.",
             "PLAN_OUTDATED" => "Le plan a changé entre-temps : l'écran a été relu, reposez la question.",
             "AI_NOT_INCLUDED" => "L'IA n'est pas comprise dans votre formule.",
             "AI_CREDITS_EXHAUSTED" => "Vos unités d'IA du mois sont épuisées.",

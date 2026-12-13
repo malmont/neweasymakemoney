@@ -8,7 +8,7 @@
              x:DataType="dashboard:PlanFollowUpViewModel"
              x:Class="Easymakemoney.Components.PlanFollowUpView">
 
-    <!-- Suivi du plan de la période en cours : état général, postes, ventes, rentabilité, mises en garde -->
+    <!-- Suivi du plan de la période affichée : état général, postes, ventes, rentabilité, mises en garde -->
     <VerticalStackLayout Spacing="12">
         <Label Text="{Binding EstimatesText}" Style="{StaticResource UiBody}" FontSize="12" />
 

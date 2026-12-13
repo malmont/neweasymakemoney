@@ -252,7 +252,7 @@
                     IsExpensesVisible="False"
                     RemainingValue="{Binding DashBoardCollection.tauxMarge.tauxMarque, Converter={StaticResource PercentageConverter}}"/>
 
-                <!-- Suivi du plan de prévisions : période en cours seulement, caché quand il n'y a rien à suivre -->
+                <!-- Suivi du plan de prévisions : période en cours ou finie, caché quand il n'y a rien à suivre (à venir, sans plan) -->
                 <VerticalStackLayout IsVisible="{Binding PlanFollowUp.HasTracking}" Spacing="12" Margin="0,8,0,0">
                     <components:UiTerm Term="suivi-du-plan" Text="Suivi du plan" FontFamily="InterBold" FontSize="18" />
                     <components:PlanFollowUpView x:Name="PlanFollowUpSection" BindingContext="{Binding PlanFollowUp}" />

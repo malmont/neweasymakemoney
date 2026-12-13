@@ -6,9 +6,10 @@ using Easymakemoney.Services.Dialog;
 namespace Easymakemoney.ViewModels.Lists
 {
     /// <summary>
-    /// « Mon plan » (lot PREV-M, essentiel) : le plan suivi en lecture (budgets par période), « Est-ce que je peux
-    /// dépenser… ? » et « Me faire proposer des budgets ». Le suivi de la période en cours contre le plan est dans le tableau
-    /// de bord de la période (lien « Suivre la période en cours »). Le verdict d'une dépense est toujours celui du serveur.
+    /// « Prévisions » en trois parties, comme le web (lot PREV-CLAIR) : « Mon plan » (phrase du plan en cours, état, plans de chaque
+    /// période, mois prévu / réel / écart), « Puis-je dépenser ? » (grisé avec une explication sans plan) et « Nouveau plan » (écran à
+    /// part, par périodes). Le suivi au jour le jour est dans le tableau de bord de la période (lien « Suivre la période en cours »).
+    /// Le verdict d'une dépense et ses impacts sont toujours ceux du serveur, montrés tels quels.
     /// </summary>
     public partial class PrevPlanViewModel : BaseViewModel
     {
@@ -30,7 +31,7 @@ namespace Easymakemoney.ViewModels.Lists
         /// <summary>Ouverture d'un autre écran (point d'entrée des tests).</summary>
         public Func<string, Task> NavigateAsync { get; set; } = route => Shell.Current?.GoToAsync(route) ?? Task.CompletedTask;
 
-        /// <summary>« Proposez-moi des budgets » : trois scénarios à choisir et confirmer (le gérant valide, jamais l'IA).</summary>
+        /// <summary>« Nouveau plan » : les périodes, puis trois scénarios à choisir et valider (le gérant valide, jamais l'IA).</summary>
         [RelayCommand]
         private Task OpenProposals() => NavigateAsync("PrevProposalsPage");
 
@@ -40,31 +41,47 @@ namespace Easymakemoney.ViewModels.Lists
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasNoPlan))]
+        [NotifyPropertyChangedFor(nameof(SpendNeedsPlan))]
         private bool _isLoaded;
 
-        // --- Plan suivi ---
+        // --- Mon plan ---
 
-        public ObservableCollection<PrevPlanBudget> Budgets { get; } = new();
+        /// <summary>Périodes du plan : suivie, reprise par un plan plus récent, avec leurs budgets et mises en garde.</summary>
+        public ObservableCollection<PrevPlanPeriodRow> PlanPeriods { get; } = new();
+
+        /// <summary>Mois des plans suivis, toutes périodes bout à bout : prévu, réel, écart.</summary>
+        public ObservableCollection<PrevPlanMonthRow> Months { get; } = new();
+
+        [ObservableProperty]
+        private bool _hasMonths;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPlan))]
         [NotifyPropertyChangedFor(nameof(HasNoPlan))]
+        [NotifyPropertyChangedFor(nameof(SpendNeedsPlan))]
         private PrevCurrentPlan? _currentPlan;
 
         public bool HasPlan => CurrentPlan != null;
 
-        /// <summary>Lecture faite, aucun plan validé : on explique où le préparer.</summary>
+        /// <summary>Lecture faite, aucun plan en cours : on renvoie à « Nouveau plan ».</summary>
         public bool HasNoPlan => IsLoaded && !HasPlan;
 
         public string NoPlanText => PrevRules.ReasonText("NO_PLAN");
 
+        /// <summary>« Plan en cours du … au …, validé le … ».</summary>
         [ObservableProperty]
         private string _planText = string.Empty;
 
         [ObservableProperty]
+        private string _planStateText = string.Empty;
+
+        [ObservableProperty]
         private string _pendingText = string.Empty;
 
-        // --- Est-ce que je peux dépenser… ? ---
+        /// <summary>Dernier jour couvert par un plan suivi : borne de la date d'une dépense.</summary>
+        private string? _lastPlannedDay;
+
+        // --- Puis-je dépenser ? ---
 
         public IReadOnlyList<string> SpendCategoryLabels { get; }
 
@@ -100,9 +117,15 @@ namespace Easymakemoney.ViewModels.Lists
         [NotifyPropertyChangedFor(nameof(ShowSpendForm))]
         private bool _isSpendClosed;
 
+        /// <summary>Formulaire utilisable : un plan en cours, et pas fermé au directeur entré ni à l'agence.</summary>
         public bool ShowSpendForm => HasPlan && !IsSpendClosed;
 
-        public string SpendClosedText => "« Est-ce que je peux dépenser… ? » est réservé au gérant de la boutique.";
+        /// <summary>Sans plan, le formulaire reste visible mais grisé, avec l'explication.</summary>
+        public bool SpendNeedsPlan => IsLoaded && !HasPlan;
+
+        public string SpendNeedsPlanText => "Il faut d'abord un plan en cours : la question se pose sur ses budgets. Faites-en un dans « Nouveau plan ».";
+
+        public string SpendClosedText => "« Puis-je dépenser ? » est réservé au gérant de la boutique.";
 
         [ObservableProperty]
         private bool _isChecking;
@@ -127,6 +150,15 @@ namespace Easymakemoney.ViewModels.Lists
         private PrevSpendResult? _spendResult;
 
         public bool HasSpendResult => SpendResult != null;
+
+        /// <summary>Impacts servis (§ 20.9), dans l'ordre, tels quels ; vides avec un serveur d'avant (les lignes avant → après restent).</summary>
+        public ObservableCollection<PrevSpendImpactRow> SpendImpacts { get; } = new();
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasSpendRows))]
+        private bool _hasImpacts;
+
+        public bool HasSpendRows => !HasImpacts;
 
         public ObservableCollection<PrevSpendRow> SpendRows { get; } = new();
 
@@ -155,7 +187,8 @@ namespace Easymakemoney.ViewModels.Lists
             try
             {
                 var plan = await _prevService.GetCurrentPlanAsync();
-                ApplyPlan(plan, SiteCurrency.CurrentCurrency);
+                var months = plan == null ? null : await ReadMonthsAsync();
+                ApplyPlan(plan, months, SiteCurrency.CurrentCurrency);
                 IsLoaded = true;
             }
             catch (Exception ex)
@@ -172,26 +205,48 @@ namespace Easymakemoney.ViewModels.Lists
         [RelayCommand]
         private Task Refresh() => LoadAsync();
 
-        private void ApplyPlan(PrevCurrentPlan? plan, string? currency)
+        /// <summary>
+        /// Les mois du plan complètent « Mon plan » sans le conditionner : une lecture refusée (agence, 403) ou en échec laisse la
+        /// section cachée, sans fenêtre d'erreur.
+        /// </summary>
+        private async Task<PrevPlanMonths?> ReadMonthsAsync()
         {
-            Budgets.Clear();
+            try
+            {
+                return await _prevService.GetPlanMonthsAsync();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                return null;
+            }
+        }
+
+        private void ApplyPlan(PrevCurrentPlan? plan, PrevPlanMonths? months, string? currency)
+        {
+            PlanPeriods.Clear();
+            Months.Clear();
             CurrentPlan = plan;
+            _lastPlannedDay = PrevPeriodRules.LastPlannedDay(plan, months);
             if (plan == null)
             {
                 PlanText = string.Empty;
+                PlanStateText = string.Empty;
                 PendingText = string.Empty;
+                HasMonths = false;
                 return;
             }
 
-            PlanText = $"Plan version {plan.version}, du {PrevRules.Range(plan.from, plan.to)}";
+            PlanText = PrevPeriodRules.PlanSentence(plan);
+            PlanStateText = PrevPeriodRules.PlanStateText(plan);
             PendingText = plan.pending is { } pending
                 ? $"Du {PrevRules.Range(pending.from, pending.to)} : budgets écrits à la création de la période."
                 : string.Empty;
-            foreach (var budget in plan.budgets)
-            {
-                budget.Currency = currency;
-                Budgets.Add(budget);
-            }
+            foreach (var row in PrevPeriodRules.PeriodRows(plan, currency))
+                PlanPeriods.Add(row);
+            foreach (var row in PrevPeriodRules.MonthRows(months, plan, currency))
+                Months.Add(row);
+            HasMonths = Months.Count > 0;
         }
 
         [RelayCommand]
@@ -210,7 +265,7 @@ namespace Easymakemoney.ViewModels.Lists
                 ? PrevRules.SpendCategories[SpendCategoryIndex]
                 : null;
             var cents = DecimalInputConverter.Parse(SpendAmountText) is { } amount ? MoneyHelper.ToCents(amount) : (long?)null;
-            var (body, problems) = PrevRules.SpendBody(cents, category, SpendDate, Today(), CurrentPlan?.to);
+            var (body, problems) = PrevRules.SpendBody(cents, category, SpendDate, Today(), _lastPlannedDay ?? CurrentPlan?.to);
             ShowProblems(problems);
             if (body == null)
                 return;
@@ -263,14 +318,25 @@ namespace Easymakemoney.ViewModels.Lists
             VerdictSymbol = PrevRules.VerdictSymbol(result.Verdict);
             VerdictColor = PrevRules.VerdictColor(result.Verdict);
 
-            SpendBudgetText = result.budget is { } budget
-                ? $"Budget du poste {SiteCurrency.FormatCents(budget.planned, null, currency)} · déjà dépensé {SiteCurrency.FormatCents(budget.actual, null, currency)} · reste {SiteCurrency.FormatCents(budget.remaining, null, currency)}"
-                  + (result.beyondPlan > 0 ? $" · au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty)
-                : result.beyondPlan > 0 ? $"Au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty;
+            // Les impacts du serveur, tels quels et dans l'ordre ; sans eux (serveur d'avant), le budget du poste et les lignes avant → après.
+            SpendImpacts.Clear();
+            foreach (var row in PrevPeriodRules.ImpactRows(result.impacts, currency))
+                SpendImpacts.Add(row);
+            HasImpacts = SpendImpacts.Count > 0;
+
+            SpendBudgetText = HasImpacts
+                ? string.Empty
+                : result.budget is { } budget
+                    ? $"Budget du poste {SiteCurrency.FormatCents(budget.planned, null, currency)} · déjà dépensé {SiteCurrency.FormatCents(budget.actual, null, currency)} · reste {SiteCurrency.FormatCents(budget.remaining, null, currency)}"
+                      + (result.beyondPlan > 0 ? $" · au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty)
+                    : result.beyondPlan > 0 ? $"Au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty;
 
             SpendRows.Clear();
-            foreach (var row in PrevRules.SpendRows(result, currency))
-                SpendRows.Add(row);
+            if (!HasImpacts)
+            {
+                foreach (var row in PrevRules.SpendRows(result, currency))
+                    SpendRows.Add(row);
+            }
 
             SpendCaveats.Clear();
             foreach (var caveat in result.caveats.Distinct())
@@ -297,7 +363,7 @@ namespace Easymakemoney.ViewModels.Lists
             if (code == "PLAN_OUTDATED")
             {
                 SpendResult = null;
-                await _dialogService.ShowInfoAsync(PrevRules.RefusalText(code)!, "Mon plan");
+                await _dialogService.ShowInfoAsync(PrevRules.RefusalText(code)!, "Puis-je dépenser ?");
                 await LoadAsync();
                 return;
             }
@@ -305,14 +371,14 @@ namespace Easymakemoney.ViewModels.Lists
             if (code == "NO_PLAN")
             {
                 SpendResult = null;
-                await _dialogService.ShowInfoAsync(PrevRules.RefusalText(code)!, "Mon plan");
+                await _dialogService.ShowInfoAsync(PrevRules.RefusalText(code)!, "Puis-je dépenser ?");
                 await LoadAsync();
                 return;
             }
 
             if (PrevRules.RefusalText(code) is { } text)
             {
-                await _dialogService.ShowInfoAsync(text, "Mon plan");
+                await _dialogService.ShowInfoAsync(text, "Puis-je dépenser ?");
                 return;
             }
 
