@@ -64,6 +64,7 @@ namespace Easymakemoney.ViewModels.Lists
                 return;
 
             IsBusy = true;
+            var bankSummaryTask = LoadBankSummaryAsync();
             try
             {
                 var overviewTask = _treasuryService.GetOverviewAsync();
@@ -112,8 +113,34 @@ namespace Easymakemoney.ViewModels.Lists
             }
             finally
             {
+                await bankSummaryTask;
                 _applyingSettings = false;
                 IsBusy = false;
+            }
+        }
+
+        /// <summary>Compteurs des relevés bancaires (le rapprochement se fait dans la gestion web) ; null : carte cachée.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasBankSummary))]
+        private BankReconciliationSummary? _bankSummary;
+
+        public bool HasBankSummary => BankSummary != null;
+
+        /// <summary>
+        /// Lecture à part : un refus (403 MODE_FORBIDDEN pour un directeur ou une agence) cache la carte sans message.
+        /// Une autre erreur cache aussi la carte, sans seconde boîte d'erreur : la lecture principale prévient déjà d'un souci de réseau.
+        /// </summary>
+        private async Task LoadBankSummaryAsync()
+        {
+            try
+            {
+                BankSummary = await _treasuryService.GetBankReconciliationSummaryAsync();
+            }
+            catch (Exception ex)
+            {
+                if (!BankReconciliationSummary.HidesCard(ex))
+                    Debug.WriteLine(ex);
+                BankSummary = null;
             }
         }
 

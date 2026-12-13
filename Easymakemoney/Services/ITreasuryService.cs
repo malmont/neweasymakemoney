@@ -11,6 +11,8 @@ namespace Easymakemoney.Services
         Task DeleteBalanceAsync(int balanceId);
         /// <summary>Corrige un solde déjà saisi (montant, note) ; le rapprochement se recalcule.</summary>
         Task UpdateBalanceAsync(int balanceId, long amountCents, string? note);
+        /// <summary>Compteurs du rapprochement des relevés bancaires (fait dans la gestion web) ; 403 pour un directeur ou une agence.</summary>
+        Task<BankReconciliationSummary> GetBankReconciliationSummaryAsync();
         Task<List<TreasuryMovement>> GetMovementsAsync();
         Task AddMovementAsync(TreasuryMovementRequest request);
         Task DeleteMovementAsync(int movementId);

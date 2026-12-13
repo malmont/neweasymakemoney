@@ -99,6 +99,43 @@
                     </VerticalStackLayout>
                 </components:UiCard>
 
+                <!-- Relevés bancaires : compteurs du rapprochement fait dans la gestion web (cachée pour un directeur ou une agence) -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasBankSummary}">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Ellipse WidthRequest="12" HeightRequest="12" VerticalOptions="Center" Fill="{Binding BankSummary.DotColor}" />
+                            <Label Grid.Column="1" Text="Relevés bancaires" FontFamily="InterBold" FontSize="17" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                            <Label Grid.Column="2" Text="{Binding BankSummary.StatusText}" FontFamily="InterSemiBold" FontSize="12"
+                                   TextColor="{Binding BankSummary.StatusColor}" VerticalOptions="Center" />
+                        </Grid>
+
+                        <Label Text="{x:Static models:BankReconciliationSummary.EmptyText}" IsVisible="{Binding BankSummary.HasNoStatements}"
+                               Style="{StaticResource UiBody}" FontSize="14" />
+
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding BankSummary.HasStatements}">
+                            <Label Text="{Binding BankSummary.PeriodText}" Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="{Binding BankSummary.ToProcessText}" FontFamily="InterBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" Margin="0,4,0,0" />
+                            <Label Text="{Binding BankSummary.ToProcessMovesText}" IsVisible="{Binding BankSummary.HasToProcessMoves}"
+                                   Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="{Binding BankSummary.OverdueText}" IsVisible="{Binding BankSummary.HasOverdue}"
+                                   FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+                            <VerticalStackLayout Spacing="8" Margin="0,4,0,0" BindableLayout.ItemsSource="{Binding BankSummary.Counters}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:BankCounter">
+                                        <components:UiAmountRow Title="{Binding Label}" Value="{Binding ValueText}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Label Text="{x:Static models:BankReconciliationSummary.TooManyLinesText}" IsVisible="{Binding BankSummary.HasTooManyLines}"
+                                   Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="{Binding BankSummary.SafeProposalsText}" IsVisible="{Binding BankSummary.HasSafeProposals}"
+                                   FontFamily="InterSemiBold" FontSize="13" TextColor="#047857" />
+                        </VerticalStackLayout>
+
+                        <Label Text="{x:Static models:BankReconciliationSummary.FooterText}" Style="{StaticResource UiBody}" FontSize="12" Margin="0,4,0,0" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
                 <!-- Prochaines échéances -->
                 <Label Text="Prochaines échéances" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasUpcoming}" />
                 <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding HasUpcoming}">

@@ -107,6 +107,7 @@ public class OfflineCacheTests
     [InlineData("GET", "gestion/statistiques?range=today", true)]
     [InlineData("GET", "gestion/statistiques/annee?year=2026", true)]
     [InlineData("GET", "gestion/tresorerie/soldes?limit=5", true)]
+    [InlineData("GET", "gestion/tresorerie/releves/rapprochement", true)]
     [InlineData("GET", "gestion/locations/statistiques", true)]
     [InlineData("POST", "gestion/tresorerie/soldes", false)]
     [InlineData("GET", "gestion/journee?locale=fr", false)]

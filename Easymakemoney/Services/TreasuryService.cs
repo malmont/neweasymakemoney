@@ -50,6 +50,9 @@ namespace Easymakemoney.Services
             await _httpService.PatchAsyncWithAuth<object>($"gestion/tresorerie/soldes/{balanceId}", body);
         }
 
+        public async Task<BankReconciliationSummary> GetBankReconciliationSummaryAsync() =>
+            await _httpService.GetAsync<BankReconciliationSummary>("gestion/tresorerie/releves/rapprochement") ?? new BankReconciliationSummary();
+
         public async Task<List<TreasuryMovement>> GetMovementsAsync() =>
             await _httpService.GetAsync<List<TreasuryMovement>>($"gestion/tresorerie/mouvements?locale={Locale}") ?? new();
 
