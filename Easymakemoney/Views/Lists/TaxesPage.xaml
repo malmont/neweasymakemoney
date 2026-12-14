@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:TaxesViewModel"
+             x:Class="Easymakemoney.Views.Lists.TaxesPage"
+             Style="{StaticResource UiPage}"
+             Title="Impôts et taxes">
+
+    <ContentPage.Resources>
+        <Style x:Key="EstimateBadge" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource UiSurface}" />
+            <Setter Property="Stroke" Value="{StaticResource UiBorder}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Impôts et taxes" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="{x:Static models:TaxTexts.Intro}" Style="{StaticResource UiBody}" FontSize="13" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" />
+                </Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <!-- Impôt sur les bénéfices de l'exercice -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasCorporate}">
+                    <VerticalStackLayout Spacing="6">
+                        <HorizontalStackLayout Spacing="8">
+                            <Label Text="{Binding Corporate.Title, FallbackValue=''}" Style="{StaticResource UiTitle}" FontSize="17" VerticalOptions="Center" />
+                            <Border Style="{StaticResource EstimateBadge}">
+                                <Label Text="{x:Static models:TaxTexts.Estimate}" FontFamily="InterSemiBold" FontSize="11" TextColor="{StaticResource UiTextSecondary}" />
+                            </Border>
+                        </HorizontalStackLayout>
+                        <Label Text="{x:Static models:TaxTexts.CorporateIntro}" Style="{StaticResource UiBody}" FontSize="12" />
+
+                        <!-- Estimé -->
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Corporate.IsEstimated, FallbackValue=False}">
+                            <Label Text="{Binding Corporate.MainCaption, FallbackValue=''}" Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="{Binding Corporate.MainAmountText, FallbackValue=''}" IsVisible="{Binding Corporate.HasMainAmount, FallbackValue=False}"
+                                   FontFamily="InterBold" FontSize="24" TextColor="{StaticResource UiTextPrimary}" />
+                            <Label Text="{Binding Corporate.MainPeriodText, FallbackValue=''}" IsVisible="{Binding Corporate.HasMainPeriod, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="12" />
+                            <Label Text="{Binding Corporate.LossText, FallbackValue=''}" IsVisible="{Binding Corporate.HasLoss, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="{Binding Corporate.ToDateText, FallbackValue=''}" IsVisible="{Binding Corporate.HasToDate, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="14" />
+                            <Label Text="{Binding Corporate.ReducedRateText, FallbackValue=''}" Style="{StaticResource UiBody}" FontSize="13" Margin="0,6,0,0" />
+                            <Label Text="{Binding Corporate.ReducedRateHint, FallbackValue=''}" IsVisible="{Binding Corporate.ReducedRateToConfirm, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="12" />
+                            <Label Text="{Binding Corporate.DueText, FallbackValue=''}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                            <Label Text="{Binding Corporate.InstallmentsText, FallbackValue=''}" IsVisible="{Binding Corporate.HasInstallments, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="12" />
+                            <Label Text="{Binding Corporate.StaleText, FallbackValue=''}" IsVisible="{Binding Corporate.HasStale, FallbackValue=False}"
+                                   FontFamily="InterSemiBold" FontSize="13" TextColor="#B45309" />
+
+                            <Label Text="Taux non calculés" FontFamily="InterSemiBold" FontSize="13" TextColor="{StaticResource UiTextPrimary}" Margin="0,6,0,0"
+                                   IsVisible="{Binding Corporate.HasNotComputed, FallbackValue=False}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CorporateNotComputed}" Spacing="2">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Label Text="{Binding .}" Style="{StaticResource UiBody}" FontSize="12" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CorporateNotes}" Spacing="2" Margin="0,6,0,0">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Label Text="{Binding .}" Style="{StaticResource UiBody}" FontSize="12" TextColor="#B45309" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- Non estimé : la raison, jamais un zéro -->
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Corporate.IsNotEstimated, FallbackValue=False}">
+                            <Label Text="{Binding Corporate.NotEstimatedText, FallbackValue=''}" Style="{StaticResource UiBody}" FontSize="14" />
+                            <Label Text="{Binding Corporate.NotEstimatedDetail, FallbackValue=''}" IsVisible="{Binding Corporate.HasNotEstimatedDetail, FallbackValue=False}"
+                                   Style="{StaticResource UiBody}" FontSize="12" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <!-- Tableau des impôts et taxes : trois cartes, jamais de total -->
+                <Label Text="{Binding Board.TableTitle, FallbackValue=''}" Style="{StaticResource UiTitle}" FontSize="17" IsVisible="{Binding HasBoard}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:TaxBoardItem">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="3">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{Binding Title}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                                        <Border Style="{StaticResource EstimateBadge}">
+                                            <Label Text="{x:Static models:TaxTexts.Estimate}" FontFamily="InterSemiBold" FontSize="11" TextColor="{StaticResource UiTextSecondary}" />
+                                        </Border>
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding ReasonText}" IsVisible="{Binding HasReason}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding CaptionText}" IsVisible="{Binding HasCaption}" Style="{StaticResource UiBody}" FontSize="12" />
+                                    <Label Text="{Binding AmountText}" IsVisible="{Binding HasAmount}" FontFamily="InterBold" FontSize="20" TextColor="{StaticResource UiTextPrimary}" />
+                                    <Label Text="{Binding ToDateText}" IsVisible="{Binding HasToDate}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding DueText}" IsVisible="{Binding HasDue}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource UiBody}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding BoardCaveats}" Spacing="4">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Label Text="{Binding .}" Style="{StaticResource UiBody}" FontSize="12" TextColor="#B45309" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

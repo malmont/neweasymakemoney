@@ -179,6 +179,7 @@ public sealed class StockLowAndAllListsViewModelTests : IDisposable
         await vm.NavigateToFixedCostsCommand.ExecuteAsync(null);
         await vm.NavigateToLoansCommand.ExecuteAsync(null);
         await vm.NavigateToTreasuryCommand.ExecuteAsync(null);
+        await vm.NavigateToTaxesCommand.ExecuteAsync(null);
         await vm.NavigateToSupportCommand.ExecuteAsync(null);
 
         Assert.Equal(
@@ -195,6 +196,7 @@ public sealed class StockLowAndAllListsViewModelTests : IDisposable
                 "FixedCostsPage",
                 "LoanListPage",
                 "TreasuryPage",
+                "TaxesPage",
                 "SupportTicketListPage"
             ],
             routes);

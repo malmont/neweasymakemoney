@@ -219,6 +219,13 @@ namespace Easymakemoney.ViewModels.Lists
             await NavigateAsync(nameof(TreasuryPage));
         }
 
+        /// <summary>Impôts et taxes (FIS-5b), en lecture seule ; le serveur ne répond qu'au gérant.</summary>
+        [RelayCommand]
+        private async Task NavigateToTaxes()
+        {
+            await NavigateAsync(nameof(TaxesPage));
+        }
+
         /// <summary>« Signaler un problème » : seulement pour le personnel (administrateur, responsable de caisse, caissier).</summary>
         public bool CanReportBug =>
             Easymakemoney.Models.BugReportRules.CanReport(

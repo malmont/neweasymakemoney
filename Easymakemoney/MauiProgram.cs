@@ -143,6 +143,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<IHomeTilesService, HomeTilesService>();
 		builder.Services.AddTransient<IPeriodBudgetService, PeriodBudgetService>();
 		builder.Services.AddTransient<ITreasuryService, TreasuryService>();
+		builder.Services.AddTransient<ITaxService, TaxService>();
 		builder.Services.AddTransient<ILoanService, LoanService>();
 		builder.Services.AddTransient<IPrevService, PrevService>();
 		builder.Services.AddTransient<ITeamPresenceService, TeamPresenceService>();
@@ -228,6 +229,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<StockLowPage>();
 		builder.Services.AddTransient<PeriodBudgetPage>();
 		builder.Services.AddTransient<TreasuryPage>();
+		builder.Services.AddTransient<TaxesPage>();
 		builder.Services.AddTransient<TreasuryMovementPage>();
 		builder.Services.AddTransient<PeriodSimulationPage>();
 		builder.Services.AddTransient<TripListPage>();
@@ -317,6 +319,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<StockLowViewModel>();
 		builder.Services.AddTransient<PeriodBudgetViewModel>();
 		builder.Services.AddTransient<TreasuryViewModel>();
+		builder.Services.AddTransient<TaxesViewModel>();
 		builder.Services.AddTransient<TreasuryMovementViewModel>();
 		builder.Services.AddTransient<PeriodSimulationViewModel>();
 		builder.Services.AddTransient<TripListViewModel>();
