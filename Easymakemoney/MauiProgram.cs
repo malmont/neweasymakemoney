@@ -84,6 +84,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<Easymakemoney.Services.Incidents.IncidentNetworkHandler>();
 		builder.Services.AddSingleton<ITenantStore, TenantStore>();
 		builder.Services.AddSingleton<Easymakemoney.Services.Theme.ISiteBrandingService, Easymakemoney.Services.Theme.SiteBrandingService>();
+		builder.Services.AddSingleton<Easymakemoney.Services.Theme.IAgencyBrandingService, Easymakemoney.Services.Theme.AgencyBrandingService>();
 		builder.Services.AddSingleton<ISiteDataCleaner, SiteDataCleaner>();
 		builder.Services.AddSingleton<ISessionService, SessionService>();
 		builder.Services.AddSingleton<IPendingLoginStore, PendingLoginStore>();
@@ -144,6 +145,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<IPeriodBudgetService, PeriodBudgetService>();
 		builder.Services.AddTransient<ITreasuryService, TreasuryService>();
 		builder.Services.AddTransient<ITaxService, TaxService>();
+		builder.Services.AddTransient<IAgencyBrandService, AgencyBrandService>();
 		builder.Services.AddTransient<ILoanService, LoanService>();
 		builder.Services.AddTransient<IPrevService, PrevService>();
 		builder.Services.AddTransient<ITeamPresenceService, TeamPresenceService>();

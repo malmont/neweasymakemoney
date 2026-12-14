@@ -21,6 +21,19 @@
     <ScrollView>
         <VerticalStackLayout Padding="16,24" Spacing="20" VerticalOptions="Center">
 
+            <!-- Marque de l'agence (AG-4b) : en tête, logo sinon nom ; jamais d'adresse d'assistance ; sans marque, rien -->
+            <VerticalStackLayout IsVisible="{Binding AgencyBranding.HasLoginBrand, Source={x:Reference LoginRoot}}"
+                                 HorizontalOptions="Center" Opacity="0.85">
+                <Image IsVisible="{Binding AgencyBranding.HasLoginLogo, Source={x:Reference LoginRoot}}"
+                       Source="{Binding AgencyBranding.LoginLogo, Source={x:Reference LoginRoot}}"
+                       HeightRequest="28" MaximumWidthRequest="160" Aspect="AspectFit" HorizontalOptions="Center"
+                       SemanticProperties.Description="{Binding AgencyBranding.LoginName, Source={x:Reference LoginRoot}}" />
+                <Label IsVisible="{Binding AgencyBranding.HasLoginNameOnly, Source={x:Reference LoginRoot}}"
+                       Text="{Binding AgencyBranding.LoginName, Source={x:Reference LoginRoot}}"
+                       FontFamily="InterMedium" FontSize="14" TextColor="{StaticResource UiTextMuted}"
+                       HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+
             <!-- Identité du site -->
             <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
                 <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center"

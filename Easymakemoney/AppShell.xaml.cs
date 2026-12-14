@@ -4,10 +4,13 @@ namespace Easymakemoney;
 public partial class AppShell : Shell
 {
 	private readonly Easymakemoney.Services.Theme.ISiteBrandingService _branding;
+	private readonly Easymakemoney.Services.Theme.IAgencyBrandingService _agencyBranding;
 
-	public AppShell(AppShellViewModel viewModel, Easymakemoney.Services.Theme.ISiteBrandingService branding)
+	public AppShell(AppShellViewModel viewModel, Easymakemoney.Services.Theme.ISiteBrandingService branding,
+		Easymakemoney.Services.Theme.IAgencyBrandingService agencyBranding)
 	{
 		_branding = branding;
+		_agencyBranding = agencyBranding;
 		InitializeComponent();
 		this.BindingContext = viewModel;
         Routing.RegisterRoute("DashboardPage", typeof(DashboardPage));
@@ -96,6 +99,8 @@ public partial class AppShell : Shell
 	{
 		base.OnNavigated(args);
 		_ = _branding.EnsureLoadedAsync();
+		// Marque de l'agence (AG-4b) : lue en tâche de fond, effacée sans session.
+		_ = _agencyBranding.EnsureHeaderLoadedAsync();
 	}
 }
 

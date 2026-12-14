@@ -32,7 +32,20 @@
             </Border>
 
             <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="1" IsVisible="{Binding IsRoot}">
-                <Label Text="{Binding Branding.SiteName}" Style="{StaticResource UiTitle}" FontSize="16" LineBreakMode="TailTruncation" />
+                <!-- Marque de l'agence (AG-4b) : logo, sinon nom, discrète devant le nom du site ; absente, la ligne reste comme avant -->
+                <Grid ColumnDefinitions="Auto,*">
+                    <HorizontalStackLayout Grid.Column="0" IsVisible="{Binding AgencyBranding.HasHeaderBrand}" Spacing="8"
+                                           Margin="0,0,8,0" Opacity="0.85" VerticalOptions="Center">
+                        <Image IsVisible="{Binding AgencyBranding.HasHeaderLogo}" Source="{Binding AgencyBranding.HeaderLogo}"
+                               HeightRequest="18" MaximumWidthRequest="64" Aspect="AspectFit" VerticalOptions="Center"
+                               SemanticProperties.Description="{Binding AgencyBranding.HeaderName}" />
+                        <Label IsVisible="{Binding AgencyBranding.HasHeaderNameOnly}" Text="{Binding AgencyBranding.HeaderName}"
+                               FontFamily="Inter" FontSize="12" TextColor="{StaticResource UiTextMuted}"
+                               MaximumWidthRequest="110" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                        <BoxView WidthRequest="1" HeightRequest="16" Color="{StaticResource UiBorder}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Label Grid.Column="1" Text="{Binding Branding.SiteName}" Style="{StaticResource UiTitle}" FontSize="16" LineBreakMode="TailTruncation" />
+                </Grid>
                 <Label Text="Gestion" Style="{StaticResource UiBody}" />
             </VerticalStackLayout>
 
@@ -40,6 +53,24 @@
                    FontFamily="InterBold" FontSize="20" TextColor="{StaticResource UiTextPrimary}"
                    VerticalOptions="Center" LineBreakMode="TailTruncation" />
         </Grid>
+        <!-- « Site géré par <agence> » (AG-4b) : site géré par une agence seulement, à l'accueil ; touché, ouvre l'adresse d'assistance -->
+        <VerticalStackLayout IsVisible="{Binding IsRoot}">
+            <Grid IsVisible="{Binding AgencyBranding.IsManaged}" BackgroundColor="{StaticResource UiSurface}" Padding="16,0,16,8">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnManagedByTapped" />
+                </Grid.GestureRecognizers>
+                <Label FontFamily="Inter" FontSize="13" TextColor="{StaticResource UiTextMuted}" LineBreakMode="WordWrap">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="{Binding AgencyBranding.ManagedByLabel}" />
+                            <Span Text=" " />
+                            <Span Text="{Binding AgencyBranding.HeaderName}" FontFamily="InterBold" />
+                            <Span Text="{Binding AgencyBranding.ManagedBySuffix}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+            </Grid>
+        </VerticalStackLayout>
         <Grid IsVisible="{Binding IsOffline}" BackgroundColor="#FEF3C7" Padding="16,6">
             <Label Text="{Binding OfflineText}" FontFamily="InterMedium" FontSize="13" TextColor="#92400E" />
         </Grid>
