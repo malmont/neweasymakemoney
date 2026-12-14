@@ -318,3 +318,27 @@ public class AgencyBrandServiceTests
         Assert.Single(service.LogoRequests);
     }
 }
+
+public class AgencyBrandBoundedReadTests
+{
+    [Fact]
+    public async Task Lecture_bornee_refuse_un_corps_trop_lourd_meme_sans_longueur_annoncee()
+    {
+        var content = new StreamContent(new MemoryStream(new byte[AgencyBrandService.MaxLogoBytes + 1]));
+        content.Headers.ContentLength = null;
+
+        Assert.Null(await AgencyBrandService.ReadBoundedAsync(content, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Lecture_bornee_rend_un_corps_a_la_limite()
+    {
+        var content = new StreamContent(new MemoryStream(new byte[AgencyBrandService.MaxLogoBytes]));
+        content.Headers.ContentLength = null;
+
+        var bytes = await AgencyBrandService.ReadBoundedAsync(content, CancellationToken.None);
+
+        Assert.NotNull(bytes);
+        Assert.Equal(AgencyBrandService.MaxLogoBytes, bytes!.Length);
+    }
+}

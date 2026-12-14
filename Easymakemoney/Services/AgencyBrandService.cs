@@ -47,13 +47,29 @@ namespace Easymakemoney.Services
                 using var response = await client.GetAsync(route, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                 if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxLogoBytes)
                     return null;
-                var bytes = await response.Content.ReadAsByteArrayAsync(cts.Token);
-                return bytes.Length <= MaxLogoBytes && IsPngOrJpeg(bytes) ? bytes : null;
+                var bytes = await ReadBoundedAsync(response.Content, cts.Token);
+                return bytes != null && IsPngOrJpeg(bytes) ? bytes : null;
             }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
             {
                 return null;
             }
+        }
+
+        /// <summary>Lit au plus MaxLogoBytes octets, même sans Content-Length (réponse découpée) : au-delà, null.</summary>
+        public static async Task<byte[]?> ReadBoundedAsync(HttpContent content, CancellationToken token)
+        {
+            await using var stream = await content.ReadAsStreamAsync(token);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+            while ((read = await stream.ReadAsync(chunk, token)) > 0)
+            {
+                if (buffer.Length + read > MaxLogoBytes)
+                    return null;
+                buffer.Write(chunk, 0, read);
+            }
+            return buffer.ToArray();
         }
 
         /// <summary>Le serveur n'accepte que du PNG ou du JPEG : toute autre réponse est ignorée (le nom est montré seul).</summary>
