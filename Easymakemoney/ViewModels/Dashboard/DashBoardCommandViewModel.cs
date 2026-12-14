@@ -19,8 +19,10 @@ namespace Easymakemoney.ViewModels.Dashboard
         private readonly IDialogService _dialogService;
 
         public DashBoardCommandViewModel(GetDashboardCommandUseCase getDashboardCommandUseCase, ListNewCommandViewModel listNewCommandViewModel, CommandFormModel commandFormModel,
-            SaveCommandUseCase saveCommandUseCase, GetListCommandUseCase getListCommandUseCase, IDialogService dialogService)
+            SaveCommandUseCase saveCommandUseCase, GetListCommandUseCase getListCommandUseCase, IDialogService dialogService,
+            IPrevService prevService = null)
         {
+            BudgetHint = new PrevBudgetHintViewModel(prevService, PrevBudgetTypes.Purchases);
             _commandFormModel = commandFormModel;
             _getListCommandUseCase = getListCommandUseCase;
             _saveCommandUseCase = saveCommandUseCase;
@@ -37,6 +39,12 @@ namespace Easymakemoney.ViewModels.Dashboard
         }
 
         public int CommandId { get; set; }
+
+        /// <summary>
+        /// Budget « achats » du plan des Prévisions pour la période de la commande, avec sa part (orderId).
+        /// Le tableau de bord n'a pas de champ budget : étiquette seule, sans « Utiliser le reste ».
+        /// </summary>
+        public PrevBudgetHintViewModel BudgetHint { get; }
 
         public int CollectionId { get; set; }
 
@@ -121,7 +129,15 @@ namespace Easymakemoney.ViewModels.Dashboard
             CommandImage = command.Photo;
             CommandName = command.Name;
             IsGroupTransfer = command.groupTransfer;
+
+            // Lu en parallèle du tableau de bord, qui ne l'attend pas.
+            var budgetTask = Task.CompletedTask;
+            if (PrevBudgetTypes.ParseDate(command.date) is { } date)
+                budgetTask = BudgetHint.LoadAsync(date, command.id);
+            else
+                BudgetHint.Clear();
             await GetDashboardCommandAsync(command.id);
+            await budgetTask;
         }
 
         /// <summary>Navigation (point d'entrée des tests).</summary>

@@ -8,15 +8,53 @@ namespace Easymakemoney.ViewModels.FormModels
         public double? Budget
         {
             get => _budget;
-            set { _budget = value; OnPropertyChanged(nameof(Budget)); }
+            set
+            {
+                _budget = value;
+                _budgetText = value?.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+                OnPropertyChanged(nameof(Budget));
+                OnPropertyChanged(nameof(BudgetText));
+                UpdateEnteredBudget();
+            }
+        }
+
+        /// <summary>
+        /// Champ du budget : texte, pour que la virgule reste saisissable (« 12,50 ») et que « Utiliser le reste » puisse le remplir.
+        /// </summary>
+        private string _budgetText = string.Empty;
+        public string BudgetText
+        {
+            get => _budgetText;
+            set
+            {
+                _budgetText = value ?? string.Empty;
+                _budget = Easymakemoney.Converters.DecimalInputConverter.Parse(value);
+                OnPropertyChanged(nameof(BudgetText));
+                OnPropertyChanged(nameof(Budget));
+                UpdateEnteredBudget();
+            }
         }
 
         private DateTime _date;
         public DateTime Date
         {
             get => _date;
-            set { _date = value; OnPropertyChanged(nameof(Date)); }
+            set
+            {
+                _date = value;
+                OnPropertyChanged(nameof(Date));
+                _ = BudgetHint.ReloadForDateAsync(value);
+            }
         }
+
+        /// <summary>Budget « achats » du plan des Prévisions pour la période de la date.</summary>
+        public PrevBudgetHintViewModel BudgetHint { get; }
+
+        /// <summary>Lecture de l'étiquette à l'ouverture du formulaire, sans l'attendre.</summary>
+        public Task LoadBudgetHintAsync() => BudgetHint.LoadAsync(Date);
+
+        private void UpdateEnteredBudget() =>
+            BudgetHint.EnteredCents = _budget.HasValue ? Utilities.MoneyHelper.ToCents(_budget) : null;
 
         private string _name;
         public string Name
@@ -45,6 +83,7 @@ namespace Easymakemoney.ViewModels.FormModels
                 OnPropertyChanged(nameof(NeedsExchangeRate));
                 OnPropertyChanged(nameof(BudgetLabel));
                 OnPropertyChanged(nameof(ExchangeRateLabel));
+                BudgetHint.IsForeign = NeedsExchangeRate;
             }
         }
 
@@ -52,7 +91,12 @@ namespace Easymakemoney.ViewModels.FormModels
         public double? ExchangeRate
         {
             get => _exchangeRate;
-            set { _exchangeRate = value; OnPropertyChanged(nameof(ExchangeRate)); }
+            set
+            {
+                _exchangeRate = value;
+                OnPropertyChanged(nameof(ExchangeRate));
+                BudgetHint.ExchangeRate = value;
+            }
         }
 
         private string? PurchaseCurrency => SelectedFournisseurs?.purchaseCurrency;
@@ -69,10 +113,15 @@ namespace Easymakemoney.ViewModels.FormModels
 
         private readonly GetListFournisseursUseCase _getListFournisseursUseCase;
 
-        public CommandFormModel(GetListFournisseursUseCase getListFournisseursUseCase)
+        public CommandFormModel(GetListFournisseursUseCase getListFournisseursUseCase, IPrevService prevService = null)
         {
             _getListFournisseursUseCase = getListFournisseursUseCase;
-             Date = DateTime.Today; 
+            BudgetHint = new PrevBudgetHintViewModel(prevService, PrevBudgetTypes.Purchases)
+            {
+                CanUseRemaining = true,
+                ApplyRemaining = cents => Budget = (double)(cents / 100m),
+            };
+            Date = DateTime.Today;
             LoadTransporteurs();
         }
 

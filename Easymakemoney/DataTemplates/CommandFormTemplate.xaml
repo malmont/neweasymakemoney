@@ -2,6 +2,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:vm="clr-namespace:Easymakemoney.ViewModels.Components"
+                    xmlns:components="clr-namespace:Easymakemoney.Components"
                     xmlns:handlers="clr-namespace:Easymakemoney.Handlers">
 
     <Style x:Key="FormLabel" TargetType="Label">
@@ -55,8 +56,9 @@
                     <handlers:BorderlessEntry Style="{StaticResource FormEntry}"
                                               Placeholder="Budget"
                                               Keyboard="Numeric"
-                                              Text="{Binding CommandForm.Budget, Mode=OneWayToSource, Converter={StaticResource DecimalInput}}" />
+                                              Text="{Binding CommandForm.BudgetText, Mode=TwoWay}" />
                 </Border>
+                <components:PrevBudgetHintView BindingContext="{Binding CommandForm.BudgetHint}" />
             </VerticalStackLayout>
             <VerticalStackLayout Spacing="6">
                 <Label Text="Date" Style="{StaticResource FormLabel}" />

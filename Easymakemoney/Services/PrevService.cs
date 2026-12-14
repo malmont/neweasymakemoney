@@ -51,6 +51,14 @@ namespace Easymakemoney.Services
         public async Task<ConsoleConversation> GetConversationAsync(int conversationId) =>
             await _httpService.GetAsync<ConsoleConversation>($"gestion/console/conversations/{conversationId}?locale=fr") ?? new ConsoleConversation();
 
+        public async Task<PrevBudgetLookup?> GetBudgetAsync(DateTime date, string type, int? orderId = null)
+        {
+            var url = $"{Route}/budget?date={PrevBudgetTypes.ToApi(date)}&type={Uri.EscapeDataString(type)}";
+            if (orderId is > 0)
+                url += $"&orderId={orderId.Value}";
+            return await _httpService.GetAsync<PrevBudgetLookup?>(url);
+        }
+
         public async Task<PrevSpendResult> CheckSpendAsync(IReadOnlyDictionary<string, object> body) =>
             await _httpService.PostAsyncWithAuth<PrevSpendResult>($"{Route}/depense", body) ?? new PrevSpendResult();
     }

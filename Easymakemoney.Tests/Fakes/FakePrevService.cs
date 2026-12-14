@@ -34,6 +34,24 @@ public class FakePrevService : IPrevService
 
     private ConsoleConversation _lastConversation = new();
 
+    /// <summary>Réponse de la route du budget ; BudgetException la fait échouer.</summary>
+    public PrevBudgetLookup? Budget { get; set; }
+    public Exception? BudgetException { get; set; }
+    public List<(DateTime Date, string Type, int? OrderId)> BudgetRequests { get; } = new();
+
+    /// <summary>Retient la réponse jusqu'à ce que le test la libère (lecture lente).</summary>
+    public TaskCompletionSource? BudgetGate { get; set; }
+
+    public async Task<PrevBudgetLookup?> GetBudgetAsync(DateTime date, string type, int? orderId = null)
+    {
+        BudgetRequests.Add((date, type, orderId));
+        if (BudgetGate != null)
+            await BudgetGate.Task;
+        if (BudgetException != null)
+            throw BudgetException;
+        return Budget;
+    }
+
     public Task<PrevCurrentPlan?> GetCurrentPlanAsync()
     {
         PlanCalls++;

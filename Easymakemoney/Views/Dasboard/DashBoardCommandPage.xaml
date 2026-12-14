@@ -50,6 +50,9 @@
                     RemainingLabelText="Reste"
                     IsExpensesVisible="True"
                     RemainingValue="{Binding DashBoardCommand.budgetGeneral.remainingBudget, Converter={StaticResource CurrencyConverter}}"/>
+                <components:UiCard Style="{StaticResource UiCard}" IsVisible="{Binding BudgetHint.IsVisible}">
+                    <components:PrevBudgetHintView BindingContext="{Binding BudgetHint}" />
+                </components:UiCard>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <components:UiCard Style="{StaticResource UiCard}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

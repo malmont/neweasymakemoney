@@ -103,6 +103,13 @@ namespace Easymakemoney.ViewModels.Components
             CancelCommand = new AsyncRelayCommand(CancelAsync);
             _saveFournisseurUseCase = saveFournisseurUseCase;
 
+            // Budget du plan des Prévisions : lu à part, il ne retarde jamais l'ouverture du formulaire.
+            if (isCommandForm && commandFormModel != null)
+                _ = commandFormModel.LoadBudgetHintAsync();
+            else if (isNoteDeFraisForm && noteDeFraisForm != null)
+                _ = noteDeFraisForm.LoadBudgetHintAsync();
+            else if (isFraisDePortForm && fraisDePortForm != null)
+                _ = fraisDePortForm.LoadBudgetHintAsync();
         }
 
         public ICommand SaveCommand { get; }

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Étiquette du budget prévu par le plan des Prévisions pour une dépense (prévu, déjà pris, reste).
+    BindingContext : un PrevBudgetHintViewModel ; cachée sans plan ou en cas d'erreur.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Easymakemoney.ViewModels.Components"
+             x:Class="Easymakemoney.Components.PrevBudgetHintView"
+             x:DataType="vm:PrevBudgetHintViewModel"
+             IsVisible="{Binding IsVisible}">
+    <VerticalStackLayout Spacing="6">
+        <Label Text="{Binding Text}"
+               FontFamily="Inter"
+               FontSize="13"
+               TextColor="{StaticResource UiTextSecondary}">
+            <Label.Triggers>
+                <DataTrigger TargetType="Label" Binding="{Binding IsWarning}" Value="True">
+                    <Setter Property="TextColor" Value="#B45309" />
+                    <Setter Property="FontFamily" Value="InterSemiBold" />
+                </DataTrigger>
+            </Label.Triggers>
+        </Label>
+        <Label Text="{Binding EnteredOverText}"
+               IsVisible="{Binding HasEnteredOver}"
+               FontFamily="InterSemiBold"
+               FontSize="13"
+               TextColor="#B45309" />
+        <Label Text="{Binding Notice}"
+               IsVisible="{Binding HasNotice}"
+               FontFamily="Inter"
+               FontSize="13"
+               TextColor="{StaticResource UiTextSecondary}" />
+        <Button Text="Utiliser le reste"
+                Command="{Binding UseRemainingCommand}"
+                IsVisible="{Binding ShowUseRemaining}"
+                HorizontalOptions="Start"
+                HeightRequest="36"
+                Padding="12,0"
+                CornerRadius="10"
+                FontFamily="InterSemiBold"
+                FontSize="13"
+                BackgroundColor="{DynamicResource ThemePrimaryTint}"
+                TextColor="{DynamicResource ThemePrimary}" />
+    </VerticalStackLayout>
+</ContentView>

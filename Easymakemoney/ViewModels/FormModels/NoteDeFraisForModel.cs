@@ -29,8 +29,22 @@ namespace Easymakemoney.ViewModels.FormModels
         public DateTime Date
         {
             get => _date;
-            set { _date = value; OnPropertyChanged(nameof(Date)); }
+            set
+            {
+                _date = value;
+                OnPropertyChanged(nameof(Date));
+                _ = BudgetHint.ReloadForDateAsync(value);
+            }
         }
+
+        /// <summary>
+        /// Budget « notes de frais » (poste other) du plan des Prévisions pour la période de la date. Le formulaire ne connaît
+        /// pas de voyage : le poste trip n'est donc jamais demandé ici. Pas de champ budget : étiquette seule.
+        /// </summary>
+        public PrevBudgetHintViewModel BudgetHint { get; }
+
+        /// <summary>Lecture de l'étiquette à l'ouverture du formulaire, sans l'attendre.</summary>
+        public Task LoadBudgetHintAsync() => BudgetHint.LoadAsync(Date);
 
         public  ObservableCollection<TypeNoteDeFrais> TypeNoteDeFraisSelected { get; set; } = new ObservableCollection<TypeNoteDeFrais>();
         private TypeNoteDeFrais _selectedTypeNoteDeFrais;
@@ -42,8 +56,9 @@ namespace Easymakemoney.ViewModels.FormModels
 
         private readonly GestListTypeNoteDeFraisUseCase _getListTypeNoteDeFraisUseCase;
 
-        public NoteDeFraisForModel(GestListTypeNoteDeFraisUseCase getListTypeNoteDeFraisUseCase)
+        public NoteDeFraisForModel(GestListTypeNoteDeFraisUseCase getListTypeNoteDeFraisUseCase, IPrevService prevService = null)
         {
+            BudgetHint = new PrevBudgetHintViewModel(prevService, PrevBudgetTypes.Other);
             Date = DateTime.Today; 
             _getListTypeNoteDeFraisUseCase = getListTypeNoteDeFraisUseCase;
             _ = LoadTypeNoteDeFraisAsync();

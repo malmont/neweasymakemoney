@@ -137,6 +137,8 @@
                         </Border>
                     </VerticalStackLayout>
 
+                    <components:PrevBudgetHintView BindingContext="{Binding BudgetHint}" />
+
                     <Label Text="Notes (facultatif)" Style="{StaticResource FormLabel}" />
                     <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
                         <handlers:BorderlessEntry Style="{StaticResource FormEntry}" Placeholder="Public visé, message, code promo…" Text="{Binding Notes}" />

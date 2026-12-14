@@ -53,10 +53,20 @@ namespace Easymakemoney.ViewModels.FormModels
             }
     
             private readonly GetListTransporteurUseCase _getListTransporteurUseCase;
+
+            /// <summary>
+            /// Budget « port » du plan des Prévisions. Le formulaire n'a pas de date : la période est celle d'aujourd'hui.
+            /// Pas de champ budget : étiquette seule.
+            /// </summary>
+            public PrevBudgetHintViewModel BudgetHint { get; }
+
+            /// <summary>Lecture de l'étiquette à l'ouverture du formulaire, sans l'attendre.</summary>
+            public Task LoadBudgetHintAsync() => BudgetHint.LoadAsync(DateTime.Today);
     
-            public FraisDePortFormModel(GetListTransporteurUseCase getListTransporteurUseCase)
+            public FraisDePortFormModel(GetListTransporteurUseCase getListTransporteurUseCase, IPrevService prevService = null)
             {
                 _getListTransporteurUseCase = getListTransporteurUseCase;
+                BudgetHint = new PrevBudgetHintViewModel(prevService, PrevBudgetTypes.Shipping);
                 LoadTransporteur();
             }
     

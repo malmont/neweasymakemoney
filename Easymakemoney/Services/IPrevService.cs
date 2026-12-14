@@ -24,6 +24,13 @@ namespace Easymakemoney.Services
         /// <summary>Valide un plan (§ 5) : entrées du scénario + previewHash ; 409 PREVIEW_CHANGED porte la simulation à jour.</summary>
         Task<PrevPlanCreated> ValidatePlanAsync(Newtonsoft.Json.Linq.JObject body);
 
+        /// <summary>
+        /// Budget du plan pour une dépense (lecture seule) : poste <paramref name="type"/> (voir <see cref="PrevBudgetTypes"/>)
+        /// de la période de <paramref name="date"/> ; avec <paramref name="orderId"/>, la part de cette commande (self).
+        /// Rend plan = null sans période, sans plan ou sans ligne pour ce poste.
+        /// </summary>
+        Task<PrevBudgetLookup?> GetBudgetAsync(DateTime date, string type, int? orderId = null);
+
         /// <summary>L'échange de la console qui porte le commentaire de l'IA.</summary>
         Task<ConsoleConversation> GetConversationAsync(int conversationId);
     }

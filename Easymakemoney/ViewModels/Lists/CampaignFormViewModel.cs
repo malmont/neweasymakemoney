@@ -1,4 +1,5 @@
 using System.Globalization;
+using Easymakemoney.Converters;
 using Easymakemoney.Services.Api;
 using Easymakemoney.Services.Dialog;
 using Easymakemoney.UseCase.DocumentUseCase;
@@ -40,12 +41,39 @@ namespace Easymakemoney.ViewModels.Lists
         private string? _siteCurrency;
 
         public CampaignFormViewModel(ICampaignService campaigns, DocumentReaderUseCase documents,
-            GetAvailableProductsUseCase products, IDialogService dialogService)
+            GetAvailableProductsUseCase products, IDialogService dialogService, IPrevService? prevService = null)
         {
             _campaigns = campaigns;
             _documents = documents;
             _products = products;
             _dialogService = dialogService;
+            BudgetHint = new PrevBudgetHintViewModel(prevService, PrevBudgetTypes.Advertising)
+            {
+                ApplyRemaining = cents => AmountText = CampaignRequestBuilder.FormatAmount(cents, CultureInfo.CurrentCulture),
+            };
+        }
+
+        /// <summary>
+        /// Budget « publicité » du plan des Prévisions pour la période de la date de début. À la création, le montant sert de budget :
+        /// « Utiliser le reste » et l'avertissement de dépassement. En modification, la campagne est déjà comptée dans « déjà pris » :
+        /// étiquette seule.
+        /// </summary>
+        public PrevBudgetHintViewModel BudgetHint { get; }
+
+        partial void OnAmountTextChanged(string? value) => RefreshBudgetEntry();
+
+        partial void OnExchangeRateTextChanged(string? value) => RefreshBudgetEntry();
+
+        partial void OnSelectedCurrencyChanged(string value) => RefreshBudgetEntry();
+
+        private void RefreshBudgetEntry()
+        {
+            BudgetHint.CanUseRemaining = !IsEdit;
+            BudgetHint.IsForeign = NeedsExchangeRate;
+            BudgetHint.ExchangeRate = DecimalInputConverter.Parse(ExchangeRateText);
+            BudgetHint.EnteredCents = !IsEdit && DecimalInputConverter.Parse(AmountText) is { } amount
+                ? MoneyHelper.ToCents(amount)
+                : null;
         }
 
         // ----- mode -----
@@ -126,6 +154,7 @@ namespace Easymakemoney.ViewModels.Lists
         {
             if (EndDate < value)
                 EndDate = value;
+            _ = BudgetHint.ReloadForDateAsync(value);
         }
 
         // ----- ciblage d'articles -----
@@ -257,8 +286,13 @@ namespace Easymakemoney.ViewModels.Lists
             else
                 IsLoaded = true;
 
+            // Budget du plan lu à part : le formulaire est déjà affiché, il ne l'attend pas.
+            RefreshBudgetEntry();
+            var budgetTask = BudgetHint.LoadAsync(StartDate);
+
             if (documentId > 0)
                 await UseDocumentAsync(documentId);
+            await budgetTask;
         }
 
         [RelayCommand]
@@ -381,6 +415,7 @@ namespace Easymakemoney.ViewModels.Lists
             OnPropertyChanged(nameof(NeedsExchangeRate));
             OnPropertyChanged(nameof(ExchangeRateLabel));
             OnPropertyChanged(nameof(AmountLabel));
+            RefreshBudgetEntry();
         }
 
         // ----- facture de la régie -----

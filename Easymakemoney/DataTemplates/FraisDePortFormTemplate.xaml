@@ -2,6 +2,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:vm="clr-namespace:Easymakemoney.ViewModels.Components"
+                    xmlns:components="clr-namespace:Easymakemoney.Components"
                     xmlns:handlers="clr-namespace:Easymakemoney.Handlers">
 
     <Style x:Key="FormLabel" TargetType="Label">
@@ -50,6 +51,7 @@
                                               Placeholder="Prix"
                                               Text="{Binding FraisDePortForm.Prix, Mode=OneWayToSource, Converter={StaticResource DecimalInput}}" />
                 </Border>
+                <components:PrevBudgetHintView BindingContext="{Binding FraisDePortForm.BudgetHint}" />
             </VerticalStackLayout>
             <VerticalStackLayout Spacing="6">
                 <Label Text="Facture" Style="{StaticResource FormLabel}" />
