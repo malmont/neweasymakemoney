@@ -107,7 +107,7 @@ public class LisibiliteDTests : IDisposable
         Assert.Equal($"Au-delà du plan de {Money(3000)}", line.RemainingText);
 
         var trip = new TripFollowUp { currency = "CAD", totals = new TripTotals { budget = 10000, spent = 12500, remaining = -2500 } };
-        Assert.Equal($"Au-delà du plan de {Money(2500)}", trip.RemainingText);
+        Assert.Equal($"Au-delà du budget de {Money(2500)}", trip.RemainingText);
 
         var budget = new PeriodBudget { globalBudget = 300000, currency = "CAD" };
         Assert.Equal($"Budget de la période : {Money(300000)}", budget.GlobalBudgetText);

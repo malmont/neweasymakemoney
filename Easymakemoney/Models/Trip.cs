@@ -70,7 +70,7 @@ namespace Easymakemoney.Models
         public double Progress => totals.budget <= 0 ? 0 : Math.Clamp((double)totals.spent / totals.budget, 0, 1);
 
         public string SpentText => $"Dépensé {Money(totals.spent)} sur {Money(totals.budget)}";
-        public string RemainingText => totals.remaining >= 0 ? $"Reste {Money(totals.remaining)}" : Utilities.FigureTexts.OverPlan(Money(-totals.remaining));
+        public string RemainingText => totals.remaining >= 0 ? $"Reste {Money(totals.remaining)}" : $"Au-delà du budget de {Money(-totals.remaining)}";
         public string AllowanceText => inProgress ? $"Budget prévu à ce jour : {Money(totals.allowanceToDate)}" : string.Empty;
         public string TodayText => today == null ? string.Empty : $"Aujourd'hui : {Money(today.spent)} dépensés, {Money(today.remaining)} restants";
         public bool HasToday => today != null;

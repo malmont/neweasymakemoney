@@ -328,8 +328,8 @@ namespace Easymakemoney.ViewModels.Lists
                 ? string.Empty
                 : result.budget is { } budget
                     ? $"Budget du poste {SiteCurrency.FormatCents(budget.planned, null, currency)} · déjà dépensé {SiteCurrency.FormatCents(budget.actual, null, currency)} · reste {SiteCurrency.FormatCents(budget.remaining, null, currency)}"
-                      + (result.beyondPlan > 0 ? $" · au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty)
-                    : result.beyondPlan > 0 ? $"Au-delà du plan {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty;
+                      + (result.beyondPlan > 0 ? $" · au-delà du plan de {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty)
+                    : result.beyondPlan > 0 ? $"Au-delà du plan de {SiteCurrency.FormatCents(result.beyondPlan, null, currency)}" : string.Empty;
 
             SpendRows.Clear();
             if (!HasImpacts)
