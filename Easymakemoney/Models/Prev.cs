@@ -72,12 +72,24 @@ namespace Easymakemoney.Models
         public string? label { get; set; }
         public string? reason { get; set; }
 
+        /// <summary>Lot LISIBILITÉ C (serveur lisibilite-c) : montant au-delà du plan, en cents ; null quand il n'est pas servi.</summary>
+        public long? overAmount { get; set; }
+
         /// <summary>on_track, watch, off_track ou none ; tout autre état devient none.</summary>
         public string State => PrevRules.BadgeStates.Contains(state ?? string.Empty) ? state! : "none";
 
         public string Symbol => PrevRules.BadgeSymbol(State);
         public Color StateColor => PrevRules.BadgeColor(State);
-        public string Label => string.IsNullOrWhiteSpace(label) ? PrevRules.BadgeWord(State) : label.Trim();
+
+        /// <summary>
+        /// Le libellé du serveur prime (« Au-delà du plan de 376,81 $ ») ; sans lui, un montant au-delà du plan s'écrit « Au-delà du
+        /// plan de X », sinon le mot de l'état (« Hors plan » en repli).
+        /// </summary>
+        public string Label => !string.IsNullOrWhiteSpace(label)
+            ? label.Trim()
+            : overAmount is > 0 && State == "off_track"
+                ? FigureTexts.OverPlan(SiteCurrency.FormatCents(overAmount.Value, null, SiteCurrency.CurrentCurrency))
+                : PrevRules.BadgeWord(State);
         public string Text => $"{Symbol} {Label}";
 
         /// <summary>Explication à montrer au toucher ; null quand le serveur n'en donne pas.</summary>
@@ -100,8 +112,18 @@ namespace Easymakemoney.Models
         public string? from { get; set; }
         public string? to { get; set; }
 
-        /// <summary>Nom du serveur (« Hiver 2026-2027 »), sinon sa clé.</summary>
-        public string Label => !string.IsNullOrWhiteSpace(name) ? name.Trim() : !string.IsNullOrWhiteSpace(periodKey) ? periodKey.Trim() : $"Période {id}";
+        /// <summary>
+        /// Nom du serveur (« Hiver 2026-2027 ») ; sans lui, le nom déduit de la clé (« 2027-Q1 » → « Hiver 2026-2027 », LISIBILITÉ C),
+        /// sinon la clé telle quelle.
+        /// </summary>
+        public string Label => !string.IsNullOrWhiteSpace(name)
+            ? name.Trim()
+            : FigureTexts.GeneratedPeriodName(periodKey) is { } generated
+                ? generated
+                : !string.IsNullOrWhiteSpace(periodKey) ? periodKey.Trim() : $"Période {id}";
+
+        /// <summary>Nombre de jours de la période, bornes comprises ; null sans dates lisibles.</summary>
+        public int? Days => FigureTexts.DaysBetween(from, to);
 
         public string DatesText => from == null || to == null ? string.Empty : $"Du {PrevRules.Range(from, to)}";
     }
@@ -121,8 +143,11 @@ namespace Easymakemoney.Models
         /// <summary>Part du jour comptée dans les ventes attendues ; null hors fenêtre.</summary>
         public double? todayShare { get; set; }
 
-        /// <summary>« jour 13 sur 90 » ; vide sans dayIndex ou sans durée.</summary>
-        public string DayText => dayIndex is { } index && days > 0 ? $"jour {index} sur {days}" : string.Empty;
+        /// <summary>Lot LISIBILITÉ C (serveur lisibilite-c) : libellé rédigé par le serveur, affiché tel quel ; absent avec un serveur d'avant.</summary>
+        public string? label { get; set; }
+
+        /// <summary>« Jour 13 du plan sur 90 » ; vide sans dayIndex ou sans durée.</summary>
+        public string DayText => dayIndex is { } index && days > 0 ? FigureTexts.PlanDay(index, days) : string.Empty;
     }
 
     public class PrevTrackingLine
@@ -155,8 +180,11 @@ namespace Easymakemoney.Models
         public string RemainingText => ratio == null && planned == 0
             ? "Non prévu dans le plan"
             : remaining < 0
-                ? $"Dépassé de {SiteCurrency.FormatCents(-remaining, null, Currency)}"
+                ? FigureTexts.OverPlan(SiteCurrency.FormatCents(-remaining, null, Currency))
                 : $"Il vous reste {SiteCurrency.FormatCents(remaining, null, Currency)}";
+
+        /// <summary>Poste que le plan n'a pas prévu (statut none ou rien de prévu) : replié sous « Autres postes (non prévus) ».</summary>
+        public bool IsUnplanned => status == "none" || planned == 0;
 
         /// <summary>Valeur de la barre, plafonnée à 1 ; le vrai pourcentage est écrit à côté.</summary>
         public double Progress => ratio is { } value && value > 0 ? Math.Min(1, value) : 0;
@@ -365,7 +393,7 @@ namespace Easymakemoney.Models
         {
             "on_track" => "Dans le plan",
             "watch" => "À surveiller",
-            "off_track" => "Hors du plan",
+            "off_track" => FigureTexts.OffPlan,
             _ => "Non suivi",
         };
 
@@ -415,6 +443,7 @@ namespace Easymakemoney.Models
                             state = Text(badge["state"]),
                             label = Text(badge["label"]),
                             reason = Text(badge["reason"]),
+                            overAmount = badge["overAmount"] is JValue { Type: JTokenType.Integer } over ? over.Value<long>() : null,
                         };
                     }
                 }
@@ -438,7 +467,7 @@ namespace Easymakemoney.Models
         {
             "green" => "Dans le plan",
             "orange" => "À surveiller",
-            "red" => "Dépassé",
+            "red" => "Au-delà du plan",
             _ => "Non suivi",
         };
 

@@ -82,6 +82,19 @@ namespace Easymakemoney.Models
         /// <summary>Période figée avant le lot des prêts : les charges ne sont pas calculées.</summary>
         public bool ChargesNotComputed => chargesNote == ClosedBeforeLoans;
 
+        // --- Lot LISIBILITÉ C : en titre, le résultat après frais fixes (le résultat seul sans frais fixes), comme le web ---
+
+        public bool HeadlineIsAfterFixed => result.netAfterFixed.HasValue;
+        public string HeadlineTitle => HeadlineIsAfterFixed ? FigureTexts.ResultAfterFixed : FigureTexts.Result;
+        public string HeadlineTerm => HeadlineIsAfterFixed ? "resultat-apres-frais-fixes" : "resultat";
+        public string HeadlineText => Money(result.netAfterFixed ?? result.net);
+        public bool IsHeadlineLoss => (result.netAfterFixed ?? result.net) < 0;
+        public string HeadlineRateText => HeadlineIsAfterFixed ? NetAfterFixedRateText : NetRateText;
+        public bool HasHeadlineRate => HeadlineRateText.Length > 0;
+
+        /// <summary>Étape « Résultat » de la liste : « avant frais fixes » quand les frais fixes suivent, pour ne pas le prendre pour le titre.</summary>
+        public string NetStepTitle => HasFixedCosts ? FigureTexts.ResultBeforeFixed : FigureTexts.Result;
+
         public string NetText => Money(result.net);
         public string GrossText => Money(result.gross);
         public string RevenueText => Money(sales.revenue);

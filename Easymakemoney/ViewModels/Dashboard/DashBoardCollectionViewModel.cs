@@ -59,8 +59,32 @@ namespace Easymakemoney.ViewModels.Dashboard
         public DashBoardCollection DashBoardCollection
         {
             get => _dashBoardCollection;
-            set { _dashBoardCollection = value; OnPropertyChanged(nameof(DashBoardCollection)); }
+            set
+            {
+                _dashBoardCollection = value;
+                OnPropertyChanged(nameof(DashBoardCollection));
+                OnPropertyChanged(nameof(IsBudgetShown));
+                OnPropertyChanged(nameof(BudgetButtonText));
+            }
         }
+
+        // --- Lot LISIBILITÉ C : budget général caché quand il n'est pas réglé, jargon replié dans « Détails » ---
+
+        /// <summary>Faux quand le serveur dit qu'aucun budget général n'est réglé ; vrai sans ces champs (affichage d'avant).</summary>
+        public bool IsBudgetShown => DashBoardCollection?.IsBudgetShown != false;
+
+        /// <summary>« Régler un budget général » quand aucun n'est réglé, sinon « Modifier le budget ».</summary>
+        public string BudgetButtonText => IsBudgetShown ? FigureTexts.EditBudget : FigureTexts.SetGeneralBudget;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DetailsToggleText))]
+        private bool isDetailsOpen;
+
+        /// <summary>« ▸ Détails » fermé, « ▾ Détails » ouvert.</summary>
+        public string DetailsToggleText => $"{(IsDetailsOpen ? "▾" : "▸")} {FigureTexts.Details}";
+
+        [RelayCommand]
+        private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
 
         public int CollectionId { get; set; }
 
@@ -127,6 +151,9 @@ namespace Easymakemoney.ViewModels.Dashboard
         public PrevBadge? CounterBadge(string counter) =>
             PlanTracking?.Badges.Values.FirstOrDefault(badge => PrevRules.DashboardCounter(badge.Key, HasFixedCosts) == counter);
 
+        /// <summary>Pastille de rentabilité, à côté du résultat en titre (LISIBILITÉ C).</summary>
+        public PrevBadge? HeadlineBadge => PlanTracking?.Badge("profitability");
+
         public PrevBadge? SalesBadge => CounterBadge(PrevRules.CounterSales);
         public PrevBadge? ResultBadge => CounterBadge(PrevRules.CounterResult);
         public PrevBadge? ResultAfterFixedBadge => CounterBadge(PrevRules.CounterResultAfterFixed);
@@ -140,6 +167,7 @@ namespace Easymakemoney.ViewModels.Dashboard
 
         private void NotifyBadges()
         {
+            OnPropertyChanged(nameof(HeadlineBadge));
             OnPropertyChanged(nameof(SalesBadge));
             OnPropertyChanged(nameof(ResultBadge));
             OnPropertyChanged(nameof(ResultAfterFixedBadge));

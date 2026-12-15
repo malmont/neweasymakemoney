@@ -120,6 +120,18 @@ namespace Easymakemoney.Models
         /// <summary>Réel − prévu ramené aux jours écoulés, calculé par le serveur.</summary>
         public PrevMonthFigures? delta { get; set; }
 
+        /// <summary>
+        /// Lot LISIBILITÉ C (serveur lisibilite-c) : la part du prévu déjà écoulée, celle à laquelle l'écart compare, en cents ;
+        /// null pour un mois à venir ou avec un serveur d'avant (le prévu du mois est alors montré comme avant).
+        /// </summary>
+        public PrevMonthFigures? plannedToDate { get; set; }
+
+        /// <summary>Clé de la période du mois (« 2027-Q1 ») ; jamais montrée quand un nom existe.</summary>
+        public string? period { get; set; }
+
+        /// <summary>Lot LISIBILITÉ C : nom lisible de la période du mois (« Hiver 2026-2027 ») ; absent avec un serveur d'avant.</summary>
+        public string? periodName { get; set; }
+
         public PrevVsLastYear? vsLastYear { get; set; }
         public List<string>? caveats { get; set; }
     }
@@ -406,7 +418,7 @@ namespace Easymakemoney.Models
             {
                 return budgets.Select(budget => new PrevPlanPeriodRow
                 {
-                    Title = budget.periodKey ?? budget.DatesText,
+                    Title = FigureTexts.GeneratedPeriodName(budget.periodKey) ?? budget.periodKey ?? budget.DatesText,
                     DatesText = budget.DatesText,
                     StatusText = budget.IsCurrent ? "En cours : réel déjà engagé + plan" : string.Empty,
                     IsFollowed = true,
@@ -451,12 +463,18 @@ namespace Easymakemoney.Models
             return cents > 0 ? $"+{text}" : cents < 0 ? $"−{text}" : text;
         }
 
-        private static string? FigureLine(string label, long? planned, long? actual, long? delta, bool hasActual, string? currency)
+        /// <summary>
+        /// « Ventes : prévu X · réel Y · écart Z ». Lot LISIBILITÉ C : l'écart compare au prévu À CE JOUR ; quand le serveur le sert
+        /// (toDate), il est écrit en premier, le prévu du mois entre parenthèses (« Prévu à ce jour X (Y pour le mois) »).
+        /// </summary>
+        private static string? FigureLine(string label, long? planned, long? actual, long? delta, bool hasActual, string? currency, long? toDate = null)
         {
             if (planned == null && actual == null)
                 return null;
             var parts = new List<string>();
-            if (planned is { } p)
+            if (hasActual && toDate is { } t && planned is { } month)
+                parts.Add(FigureTexts.PlannedToDate(SiteCurrency.FormatCents(t, null, currency), SiteCurrency.FormatCents(month, null, currency)));
+            else if (planned is { } p)
                 parts.Add($"prévu {SiteCurrency.FormatCents(p, null, currency)}");
             if (hasActual && actual is { } a)
                 parts.Add($"réel {SiteCurrency.FormatCents(a, null, currency)}");
@@ -482,16 +500,21 @@ namespace Easymakemoney.Models
                 var title = CultureInfo.GetCultureInfo("fr-FR").TextInfo.ToTitleCase(start.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR")));
                 if (names.TryGetValue(month.periodId, out var name))
                     title += $" · {name}";
+                else if (!string.IsNullOrWhiteSpace(month.periodName))
+                    title += $" · {month.periodName.Trim()}";
+                else if (FigureTexts.GeneratedPeriodName(month.period) is { } generated)
+                    title += $" · {generated}";
 
                 var hasActual = month.actual != null;
                 var planned = month.planned ?? new PrevMonthFigures();
                 var actual = month.actual ?? new PrevMonthFigures();
                 var delta = month.delta ?? new PrevMonthFigures();
+                var toDate = month.plannedToDate ?? new PrevMonthFigures();
                 var lines = new[]
                 {
-                    FigureLine("Ventes", planned.sales, actual.sales, delta.sales, hasActual, currency),
-                    FigureLine("Marge", planned.grossMargin, actual.grossMargin, delta.grossMargin, hasActual, currency),
-                    FigureLine("Achats", planned.purchases, actual.purchases, delta.purchases, hasActual, currency),
+                    FigureLine("Ventes", planned.sales, actual.sales, delta.sales, hasActual, currency, toDate.sales),
+                    FigureLine("Marge", planned.grossMargin, actual.grossMargin, delta.grossMargin, hasActual, currency, toDate.grossMargin),
+                    FigureLine("Achats", planned.purchases, actual.purchases, delta.purchases, hasActual, currency, toDate.purchases),
                 }.Where(line => line != null).Select(line => line!).ToList();
                 if (month.vsLastYear?.ShownText is { } vs)
                     lines.Add(vs);

@@ -19,10 +19,23 @@ namespace Easymakemoney.Components
                     return ProfitabilityCard;
             }
 
-            return LinesLayout.Children
-                .OfType<VisualElement>()
-                .FirstOrDefault(child => child.BindingContext is PrevTrackingLine line && line.category == key)
-                ?? this;
+            if (Find(LinesLayout, key) is { } planned)
+                return planned;
+
+            // Lot LISIBILITÉ C : un poste non prévu est dans le bloc replié « Autres postes (non prévus) » : l'ouvrir d'abord.
+            if (BindingContext is PlanFollowUpViewModel { HasOthers: true } followUp
+                && followUp.OtherLines.Concat(followUp.UnspentLines).Any(line => line.category == key))
+            {
+                followUp.IsOtherOpen = true;
+                return Find(OtherLinesLayout, key) ?? OthersLayout;
+            }
+
+            return this;
         }
+
+        private static VisualElement? Find(Layout layout, string? key) =>
+            layout.Children
+                .OfType<VisualElement>()
+                .FirstOrDefault(child => child.BindingContext is PrevTrackingLine line && line.category == key);
     }
 }

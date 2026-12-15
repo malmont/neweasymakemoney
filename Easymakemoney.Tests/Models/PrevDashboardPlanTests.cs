@@ -203,10 +203,14 @@ public class PrevDashboardPlanTests : IDisposable
         followUp.Apply(PrevRules.ReadDashboardPlan(Plan()), "EUR");
 
         Assert.True(followUp.HasTracking);
-        Assert.Equal("2026-12 · jour 10 sur 31", followUp.HeaderText);
-        Assert.Equal(("✕", "Dépassé"), (followUp.OverallSymbol, followUp.OverallText));
-        Assert.Equal(["purchases", "trip", "advertising", "other", "shipping"], followUp.Lines.Select(line => line.category));
+        Assert.Equal("2026-12 · Jour 10 du plan sur 31 · période de 31 jours", followUp.HeaderText);
+        Assert.Equal(("✕", "Au-delà du plan"), (followUp.OverallSymbol, followUp.OverallText));
+        // LISIBILITÉ C : le voyage, non prévu et sans dépense, est replié sous « Autres postes (non prévus) ».
+        Assert.Equal(["purchases", "advertising", "other", "shipping"], followUp.Lines.Select(line => line.category));
         Assert.All(followUp.Lines, line => Assert.Equal("EUR", line.Currency));
+        Assert.Empty(followUp.OtherLines);
+        Assert.True(followUp.HasOthers);
+        Assert.Equal("Non prévus par le plan : voyage d'achat (rien dépensé).", followUp.UnspentOtherText);
         Assert.Equal("Ventes très en retard sur le plan", followUp.SalesTitle);
         Assert.Contains("-100 %", followUp.SalesText);
         Assert.Equal("Sous le point mort : pas encore rentable à ce rythme", followUp.ProfitabilityTitle);
@@ -266,7 +270,7 @@ public class PrevDashboardPlanTests : IDisposable
 
         followUp.Apply(PrevRules.ReadDashboardPlan(plan), "EUR");
 
-        Assert.Equal("Hiver 2026-2027 · jour 13 sur 90", followUp.HeaderText);
+        Assert.Equal("Hiver 2026-2027 · Jour 13 du plan sur 90 · période de 31 jours", followUp.HeaderText);
     }
 
     [Fact]
@@ -293,7 +297,7 @@ public class PrevDashboardPlanTests : IDisposable
         followUp.Apply(tracking, "EUR");
 
         Assert.True(followUp.HasTracking);
-        Assert.Equal("Automne 2026 · jour 91 sur 91", followUp.HeaderText);
+        Assert.Equal("Automne 2026 · Jour 91 du plan sur 91 · période de 91 jours", followUp.HeaderText);
         Assert.Equal("✓", tracking!.Badge("shipping")!.Symbol);
     }
 

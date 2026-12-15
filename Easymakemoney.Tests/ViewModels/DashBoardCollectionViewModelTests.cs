@@ -431,4 +431,51 @@ public sealed class DashBoardCollectionViewModelTests : IDisposable
 
         Assert.Equal(8, vm.CollectionId);
     }
+
+    // --- Lot LISIBILITÉ C ---
+
+    [Fact]
+    public async Task LisibiliteC_BudgetNotSet_BlockHidden_ButtonSaysSetAGeneralBudget()
+    {
+        var (vm, dashService, _, _, _, _, _) = Create();
+        var dashboard = FakeDashBoardCollectionService.CreateSample();
+        dashboard.budgetGeneral = Newtonsoft.Json.JsonConvert.DeserializeObject<Easymakemoney.Models.DashbordCollection.BudgetGeneral>(
+            """{ "generalBudget": 0, "usedBudget": 300000, "remainingBudget": -300000, "budgetSet": false, "budget": null }""")!;
+        dashService.ResultToReturn = dashboard;
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.False(vm.IsBudgetShown);
+        Assert.Equal("Régler un budget général", vm.BudgetButtonText);
+    }
+
+    [Fact]
+    public async Task LisibiliteC_OlderServer_BudgetShownAsBefore()
+    {
+        var (vm, _, _, _, _, _, _) = Create();
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.True(vm.IsBudgetShown);
+        Assert.Equal("Modifier le budget", vm.BudgetButtonText);
+        Assert.Equal("15 articles commandés", vm.DashBoardCollection.ItemsOrderedText);
+    }
+
+    [Fact]
+    public async Task LisibiliteC_HeadlineCarriesTheProfitabilityBadge_DetailsFoldToggles()
+    {
+        var (vm, dashService, _, resultService, _, _, _) = Create();
+        dashService.ResultToReturn = DashboardWithPlan(PrevDashboardPlanTests.Plan());
+        resultService.ResultToReturn = ResultWithFixedCosts(true);
+
+        await vm.SelectCollectionAsync(Period());
+
+        Assert.Equal("Sous le point mort", vm.HeadlineBadge?.Label);
+        Assert.Equal("Résultat après frais fixes", vm.PeriodResult?.HeadlineTitle);
+        Assert.False(vm.IsDetailsOpen);
+        Assert.Equal("▸ Détails", vm.DetailsToggleText);
+        vm.ToggleDetailsCommand.Execute(null);
+        Assert.True(vm.IsDetailsOpen);
+        Assert.Equal("▾ Détails", vm.DetailsToggleText);
+    }
 }

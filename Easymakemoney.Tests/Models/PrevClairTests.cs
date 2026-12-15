@@ -108,7 +108,9 @@ public class PrevClairTests : IDisposable
             """);
 
         var period = Assert.Single(PrevPeriodRules.Usable(plannable));
-        Assert.Equal("2027-Q2", period.Label);
+        // LISIBILITÉ C : sans nom, le nom déduit de la clé (jamais « 2027-Q2 ») ; une clé inconnue reste telle quelle.
+        Assert.Equal("Printemps 2027", period.Label);
+        Assert.Equal("prev2-1-4977", new PrevPeriodRef { periodKey = "prev2-1-4977" }.Label);
         Assert.Equal(4, PrevPeriodRules.MaxPeriods(plannable));
     }
 
@@ -441,10 +443,10 @@ public class PrevClairTests : IDisposable
     {
         var window = JsonConvert.DeserializeObject<PrevWindow>("""{ "from": "2026-12-01", "to": "2027-02-28", "days": 90, "elapsedDays": 12, "dayIndex": 13, "todayShare": 0.5 }""")!;
 
-        Assert.Equal("jour 13 sur 90", window.DayText);
+        Assert.Equal("Jour 13 du plan sur 90", window.DayText);
         Assert.Equal(0.5, window.todayShare);
         Assert.Equal(string.Empty, JsonConvert.DeserializeObject<PrevWindow>("""{ "days": 90, "elapsedDays": 12 }""")!.DayText);
-        Assert.Equal("jour 0 sur 90", JsonConvert.DeserializeObject<PrevWindow>("""{ "days": 90, "dayIndex": 0, "todayShare": null }""")!.DayText);
+        Assert.Equal("Jour 0 du plan sur 90", JsonConvert.DeserializeObject<PrevWindow>("""{ "days": 90, "dayIndex": 0, "todayShare": null }""")!.DayText);
     }
 
     // --- Codes neufs ---

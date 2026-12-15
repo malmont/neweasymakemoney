@@ -35,8 +35,28 @@ namespace Easymakemoney.ViewModels.Dashboard
         public DashboardCommand DashBoardCommand
         {
             get => _dashBoardCommand;
-            set { _dashBoardCommand = value; OnPropertyChanged(nameof(DashBoardCommand)); }
+            set
+            {
+                _dashBoardCommand = value;
+                OnPropertyChanged(nameof(DashBoardCommand));
+                OnPropertyChanged(nameof(IsBudgetShown));
+            }
         }
+
+        // --- Lot LISIBILITÉ C : budget général caché quand il n'est pas réglé, jargon replié dans « Détails » ---
+
+        /// <summary>Faux quand le serveur dit qu'aucun budget général n'est réglé ; vrai sans ces champs (affichage d'avant).</summary>
+        public bool IsBudgetShown => DashBoardCommand?.IsBudgetShown != false;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DetailsToggleText))]
+        private bool isDetailsOpen;
+
+        /// <summary>« ▸ Détails » fermé, « ▾ Détails » ouvert.</summary>
+        public string DetailsToggleText => $"{(IsDetailsOpen ? "▾" : "▸")} {FigureTexts.Details}";
+
+        [RelayCommand]
+        private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
 
         public int CommandId { get; set; }
 

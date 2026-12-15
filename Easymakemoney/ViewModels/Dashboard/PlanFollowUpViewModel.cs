@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Easymakemoney.ViewModels.Dashboard
 {
     /// <summary>
@@ -8,7 +10,38 @@ namespace Easymakemoney.ViewModels.Dashboard
     /// </summary>
     public partial class PlanFollowUpViewModel : ObservableObject
     {
+        /// <summary>Postes prévus par le plan (barre réel / prévu).</summary>
         public ObservableCollection<PrevTrackingLine> Lines { get; } = new();
+
+        /// <summary>
+        /// Lot LISIBILITÉ C : postes que le plan n'a pas prévus, repliés sous « Autres postes (non prévus) » ; ceux où quelque chose
+        /// a été dépensé gardent leur carte, les autres tiennent sur une ligne (<see cref="UnspentOtherText"/>).
+        /// </summary>
+        public ObservableCollection<PrevTrackingLine> OtherLines { get; } = new();
+
+        /// <summary>Postes non prévus où rien n'a été dépensé (une seule ligne dans le bloc replié).</summary>
+        public List<PrevTrackingLine> UnspentLines { get; } = new();
+
+        public string OtherTitle => FigureTexts.OtherPosts;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(OtherToggleText))]
+        private bool _isOtherOpen;
+
+        /// <summary>« ▸ Autres postes (non prévus) » fermé, « ▾ … » ouvert.</summary>
+        public string OtherToggleText => $"{(IsOtherOpen ? "▾" : "▸")} {FigureTexts.OtherPosts}";
+
+        [ObservableProperty]
+        private bool _hasOthers;
+
+        [ObservableProperty]
+        private string _unspentOtherText = string.Empty;
+
+        [ObservableProperty]
+        private bool _hasUnspentOthers;
+
+        [RelayCommand]
+        private void ToggleOther() => IsOtherOpen = !IsOtherOpen;
 
         /// <summary>Mises en garde du serveur, en clair ; le début de période a sa propre ligne.</summary>
         public ObservableCollection<string> Caveats { get; } = new();
@@ -60,8 +93,14 @@ namespace Easymakemoney.ViewModels.Dashboard
         public void Apply(PrevTracking? tracking, string? currency)
         {
             Lines.Clear();
+            OtherLines.Clear();
+            UnspentLines.Clear();
             Caveats.Clear();
             HasCaveats = false;
+            HasOthers = false;
+            IsOtherOpen = false;
+            UnspentOtherText = string.Empty;
+            HasUnspentOthers = false;
             HasTracking = tracking?.HasTracking == true;
             if (tracking == null || !HasTracking)
             {
@@ -77,16 +116,25 @@ namespace Easymakemoney.ViewModels.Dashboard
             OverallSymbol = PrevRules.ColorSymbol(tracking.color);
             OverallColor = PrevRules.ColorOf(tracking.color);
 
-            var window = tracking.window;
-            // « jour {dayIndex} sur {days} », aujourd'hui compris (§ 20.8) ; sans dayIndex, le nom seul.
-            var periodName = tracking.period?.name ?? tracking.period?.periodKey ?? "Période";
-            HeaderText = window?.DayText is { Length: > 0 } day ? $"{periodName} · {day}" : periodName;
+            HeaderText = Header(tracking);
 
+            var unspent = new List<string>();
             foreach (var line in tracking.FollowUpLines())
             {
                 line.Currency = currency;
-                Lines.Add(line);
+                if (!line.IsUnplanned)
+                    Lines.Add(line);
+                else if (line.actual != 0)
+                    OtherLines.Add(line);
+                else
+                {
+                    UnspentLines.Add(line);
+                    unspent.Add(line.Title.ToLower(CultureInfo.GetCultureInfo("fr-FR")));
+                }
             }
+            UnspentOtherText = unspent.Count > 0 ? $"Non prévus par le plan : {string.Join(", ", unspent)} (rien dépensé)." : string.Empty;
+            HasUnspentOthers = unspent.Count > 0;
+            HasOthers = OtherLines.Count > 0 || HasUnspentOthers;
 
             var sales = tracking.sales;
             SalesTitle = PrevRules.SalesStatusText(sales?.status);
@@ -113,6 +161,26 @@ namespace Easymakemoney.ViewModels.Dashboard
                 Caveats.Add(PrevRules.CaveatText(code));
             }
             HasCaveats = Caveats.Count > 0;
+        }
+
+        /// <summary>
+        /// En-tête du suivi (lot LISIBILITÉ C) : window.label du serveur tel quel ; sans lui, le nom lisible de la période, puis
+        /// « Jour N du plan sur M » (aujourd'hui compris, § 20.8) et « période de P jours » quand ils se calculent.
+        /// </summary>
+        public static string Header(PrevTracking tracking)
+        {
+            var window = tracking.window;
+            if (!string.IsNullOrWhiteSpace(window?.label))
+                return window.label.Trim();
+
+            var parts = new List<string> { tracking.period?.Label ?? "Période" };
+            if (window?.DayText is { Length: > 0 } day)
+            {
+                parts.Add(day);
+                if (tracking.period?.Days is { } days)
+                    parts.Add(FigureTexts.PeriodDays(days));
+            }
+            return string.Join(" · ", parts);
         }
 
         private static string Percent(double ratio)

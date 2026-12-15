@@ -8,6 +8,37 @@
              x:DataType="dashboard:PlanFollowUpViewModel"
              x:Class="Easymakemoney.Components.PlanFollowUpView">
 
+    <ContentView.Resources>
+        <!-- Carte d'un poste du suivi : postes prévus et postes non prévus repliés -->
+        <DataTemplate x:Key="TrackingLineTemplate" x:DataType="models:PrevTrackingLine">
+            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                <VerticalStackLayout Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Label Text="{Binding Title}" Style="{StaticResource UiTitle}" FontSize="16" />
+                        <HorizontalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="{Binding Symbol}" FontFamily="InterBold" FontSize="14" TextColor="{Binding StateColor}" />
+                            <Label Text="{Binding StateText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{Binding StateColor}" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                    <Label Text="{Binding RemainingText}" FontFamily="InterBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ProgressBar Progress="{Binding Progress}" ProgressColor="{Binding StateColor}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding PercentText}" Style="{StaticResource UiBody}" FontSize="12" />
+                    </Grid>
+                    <Label Style="{StaticResource UiBody}" FontSize="12">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding PlannedText}" />
+                                <Span Text=" · " />
+                                <Span Text="{Binding ActualText}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+            </components:UiCard>
+        </DataTemplate>
+    </ContentView.Resources>
+
     <!-- Suivi du plan de la période affichée : état général, postes, ventes, rentabilité, mises en garde -->
     <VerticalStackLayout Spacing="12">
         <Label Text="{Binding EstimatesText}" Style="{StaticResource UiBody}" FontSize="12" />
@@ -23,36 +54,20 @@
             </VerticalStackLayout>
         </components:UiCard>
 
-        <VerticalStackLayout x:Name="LinesLayout" BindableLayout.ItemsSource="{Binding Lines}" Spacing="10">
-            <BindableLayout.ItemTemplate>
-                <DataTemplate x:DataType="models:PrevTrackingLine">
-                    <components:UiCard Style="{StaticResource UiCard}" Padding="14">
-                        <VerticalStackLayout Spacing="4">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <Label Text="{Binding Title}" Style="{StaticResource UiTitle}" FontSize="16" />
-                                <HorizontalStackLayout Grid.Column="1" Spacing="4">
-                                    <Label Text="{Binding Symbol}" FontFamily="InterBold" FontSize="14" TextColor="{Binding StateColor}" />
-                                    <Label Text="{Binding StateText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{Binding StateColor}" />
-                                </HorizontalStackLayout>
-                            </Grid>
-                            <Label Text="{Binding RemainingText}" FontFamily="InterBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <ProgressBar Progress="{Binding Progress}" ProgressColor="{Binding StateColor}" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="{Binding PercentText}" Style="{StaticResource UiBody}" FontSize="12" />
-                            </Grid>
-                            <Label Style="{StaticResource UiBody}" FontSize="12">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="{Binding PlannedText}" />
-                                        <Span Text=" · " />
-                                        <Span Text="{Binding ActualText}" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
-                        </VerticalStackLayout>
-                    </components:UiCard>
-                </DataTemplate>
-            </BindableLayout.ItemTemplate>
+        <VerticalStackLayout x:Name="LinesLayout" BindableLayout.ItemsSource="{Binding Lines}" BindableLayout.ItemTemplate="{StaticResource TrackingLineTemplate}" Spacing="10" />
+
+        <!-- Lot LISIBILITÉ C : postes non prévus par le plan, repliés -->
+        <VerticalStackLayout x:Name="OthersLayout" IsVisible="{Binding HasOthers}" Spacing="8">
+            <Label Text="{Binding OtherToggleText}" FontFamily="InterSemiBold" FontSize="15" TextColor="{DynamicResource ThemePrimary}"
+                   SemanticProperties.Hint="Afficher ou cacher les postes non prévus">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ToggleOtherCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+            <VerticalStackLayout IsVisible="{Binding IsOtherOpen}" Spacing="10">
+                <VerticalStackLayout x:Name="OtherLinesLayout" BindableLayout.ItemsSource="{Binding OtherLines}" BindableLayout.ItemTemplate="{StaticResource TrackingLineTemplate}" Spacing="10" />
+                <Label Text="{Binding UnspentOtherText}" IsVisible="{Binding HasUnspentOthers}" Style="{StaticResource UiBody}" FontSize="13" />
+            </VerticalStackLayout>
         </VerticalStackLayout>
 
         <components:UiCard x:Name="SalesCard" Style="{StaticResource UiCard}" Padding="14">

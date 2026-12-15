@@ -116,12 +116,12 @@ public class PrevTests : IDisposable
         Assert.StartsWith("Il vous reste", purchases.RemainingText);
         Assert.Equal("1000", Digits(purchases.RemainingText));
         Assert.Equal("Non prévu dans le plan", trip.RemainingText);
-        Assert.StartsWith("Dépassé de", other.RemainingText);
+        Assert.StartsWith("Au-delà du plan de", other.RemainingText);
         Assert.Equal("200", Digits(other.RemainingText));
 
         Assert.Equal(("✓", "Dans le plan"), (purchases.Symbol, purchases.StateText));
         Assert.Equal(("!", "À surveiller"), (ads.Symbol, ads.StateText));
-        Assert.Equal(("✕", "Dépassé"), (other.Symbol, other.StateText));
+        Assert.Equal(("✕", "Au-delà du plan"), (other.Symbol, other.StateText));
         Assert.Equal(("–", "Non suivi"), (trip.Symbol, trip.StateText));
     }
 
