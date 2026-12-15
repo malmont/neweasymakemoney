@@ -173,7 +173,7 @@ namespace Easymakemoney.Models
                     return "Aide IA non incluse dans le forfait du site : les conseils restent calculés, sans rédaction.";
                 if (credits == null)
                     return string.Empty;
-                var text = $"Unités IA : {credits.remaining} sur {credits.monthly} ce mois-ci";
+                var text = $"Crédits IA : {credits.remaining} sur {credits.monthly} ce mois-ci";
                 if (DateTimeOffset.TryParse(credits.resetAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var reset))
                     text += $", renouvelées le {Utilities.FrenchDate.Format(reset.DateTime, "d MMMM")}";
                 return text + ".";

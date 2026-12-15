@@ -62,7 +62,7 @@ public class AdviceTests
             Assert.Contains("643,40", lines[1]);
             Assert.Contains("$", lines[1]);
             Assert.Equal("Jours sans vente : 335 jours", lines[2]);
-            Assert.Equal("Promotion proposée : 20 %", lines[3]);
+            Assert.Equal("Promotion proposée : 20\u00A0%", lines[3]);
         }
         finally
         {

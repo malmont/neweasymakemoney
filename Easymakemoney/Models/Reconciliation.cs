@@ -70,7 +70,7 @@ namespace Easymakemoney.Models
                 if (c.plannedIn != 0 || c.plannedOut != 0)
                     lines.Add($"Mouvements prévus : +{Money(c.plannedIn)} / −{Money(c.plannedOut)}");
                 if (c.recordedExpenses is { total: not 0 } expenses)
-                    lines.Add($"Dépenses saisies : −{Money(expenses.total)} (achats {Money(expenses.purchases)}, port {Money(expenses.shipping)}, notes {Money(expenses.notes)}, publicité {Money(expenses.advertising)})");
+                    lines.Add($"Dépenses saisies : −{Money(expenses.total)} (achats {Money(expenses.purchases)}, port payé aux fournisseurs {Money(expenses.shipping)}, notes {Money(expenses.notes)}, publicité {Money(expenses.advertising)})");
                 if (c.receipts is { } receipts)
                     lines.Add(receipts.cash != 0
                         ? $"Encaissements du {TreasuryDates.Short(receipts.from)} au {TreasuryDates.Short(receipts.to)} : +{Money(receipts.total)}, dont {Money(receipts.cash)} en espèces (peut-être pas encore déposées)"

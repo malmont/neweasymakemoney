@@ -256,6 +256,12 @@ namespace Easymakemoney.Models
         public string CreditTitle { get; init; } = string.Empty;
         public string CaveatsText { get; init; } = string.Empty;
 
+        /// <summary>Lot LISIBILITÉ-D (volet Stock) : le stock au prix d'achat en gros, « Si tout est vendu : … de ventes » en petit.</summary>
+        public string StockCostText { get; init; } = string.Empty;
+        public string StockIfSoldText { get; init; } = string.Empty;
+        public bool HasStockCost => StockCostText.Length > 0;
+        public bool HasStockIfSold => StockIfSoldText.Length > 0;
+
         public bool HasRows => Rows.Count > 0;
         public bool HasExtra => ExtraRows.Count > 0;
         public bool HasCredit => CreditRows.Count > 0;
@@ -265,7 +271,7 @@ namespace Easymakemoney.Models
             string.Join("\n", caveats.Where(c => !string.IsNullOrWhiteSpace(c.text)).Select(c => $"• {c.text}"));
 
         internal static string Share(double? share) =>
-            share is { } s ? s.ToString("0.#", CultureInfo.CurrentCulture) + " %" : string.Empty;
+            share is { } s ? Utilities.FigureTexts.Percent(s) : string.Empty;
 
         /// <summary>« Paiements et caisse » : trois cartes, le détail par moyen de paiement, puis les clôtures de caisse s'il y en a.</summary>
         public static StatsSectionView? Payments(StatsPaymentsSection? section, string? currency, bool hasPrevious)
@@ -278,7 +284,7 @@ namespace Easymakemoney.Models
                 if (indicator != null)
                     cards.Add(new StatsCard(key, title, term, indicator, higherIsBetter, currency, hasPrevious));
             }
-            Add("received", "Encaissé", "encaisse", section.indicators.received, true);
+            Add("received", Utilities.FigureTexts.Received, "encaisse", section.indicators.received, true);
             Add("refunded", "Remboursé", "rembourse", section.indicators.refunded, false);
             Add("net", "Encaissé net", "encaisse-net", section.indicators.net, true);
 
@@ -355,9 +361,9 @@ namespace Easymakemoney.Models
                 if (indicator != null)
                     cards.Add(new StatsCard(key, title, term, indicator, false, currency, hasPrevious));
             }
-            Add("expensesTotal", "Total des frais", "frais", section.indicators.total);
+            Add("expensesTotal", Utilities.FigureTexts.VariableCosts, "frais", section.indicators.total);
             Add("notes", "Notes de frais", "note-de-frais", section.indicators.notes);
-            Add("purchaseShipping", "Port d'achat", "port-achat", section.indicators.purchaseShipping);
+            Add("purchaseShipping", Utilities.FigureTexts.SupplierShipping, "port-achat", section.indicators.purchaseShipping);
             Add("advertising", "Publicité", "publicite", section.indicators.advertising);
 
             var rows = section.notesByType
@@ -371,7 +377,7 @@ namespace Easymakemoney.Models
             if (section.fixedCosts is { } fixedCosts && !fixedCosts.includedInTotal && (fixedCosts.value ?? 0) != 0)
             {
                 var days = fixedCosts.days is { } d ? $"Part de {d} jour{(d > 1 ? "s" : string.Empty)}, " : string.Empty;
-                extra.Add(new StatsSectionRow("Frais fixes", StatsFormat.Value(fixedCosts.value, "money", currency), $"{days}hors du total des frais"));
+                extra.Add(new StatsSectionRow("Frais fixes", StatsFormat.Value(fixedCosts.value, "money", currency), $"{days}hors des frais variables"));
             }
 
             return new StatsSectionView
@@ -403,11 +409,11 @@ namespace Easymakemoney.Models
             Add("adjustments", "Ajustements", "ajustements-stock", section.indicators.adjustments);
 
             var rows = new List<StatsSectionRow>();
-            if (section.value is { } value)
-            {
-                rows.Add(new StatsSectionRow("Valeur de vente aujourd'hui", StatsFormat.Value(value.saleValue, "money", currency)));
-                rows.Add(new StatsSectionRow("Valeur au coût aujourd'hui", StatsFormat.Value(value.costValue, "money", currency)));
-            }
+            // Lot LISIBILITÉ-D : comme la gestion web, le stock au prix d'achat (l'argent immobilisé) en gros, la valeur de vente en petit.
+            var costText = section.value?.costValue is { } cost ? StatsFormat.Value(cost, "money", currency) : string.Empty;
+            var ifSoldText = section.value?.saleValue is { } sale ? Utilities.FigureTexts.IfAllSold(StatsFormat.Value(sale, "money", currency)) : string.Empty;
+            if (costText.Length == 0 && ifSoldText.Length > 0)
+                rows.Add(new StatsSectionRow("Valeur de vente aujourd'hui", StatsFormat.Value(section.value!.saleValue, "money", currency)));
             if (section.lowCount is { } low)
                 rows.Add(new StatsSectionRow("Articles en stock bas", StatsFormat.Value(low, "count", currency)));
 
@@ -416,6 +422,8 @@ namespace Easymakemoney.Models
                 CardRows = StatsCardRow.Pair(cards),
                 Rows = rows,
                 RowsTitle = "Le stock aujourd'hui",
+                StockCostText = costText,
+                StockIfSoldText = costText.Length > 0 ? ifSoldText : string.Empty,
                 CaveatsText = Caveats(section.caveats),
             };
         }
@@ -431,7 +439,7 @@ namespace Easymakemoney.Models
                 if (indicator != null)
                     cards.Add(new StatsCard(key, title, term, indicator, higherIsBetter, currency, hasPrevious));
             }
-            Add("shippingBilled", "Port facturé", "port-facture", section.indicators.billed, true);
+            Add("shippingBilled", Utilities.FigureTexts.CustomerShipping, "port-facture", section.indicators.billed, true);
             Add("shippingOrders", "Ventes livrées", "commandes", section.indicators.orders, true);
             Add("shippingAverage", "Port moyen", "port-moyen", section.indicators.averagePerOrder, null);
 
@@ -467,7 +475,7 @@ namespace Easymakemoney.Models
             {
                 var details = new List<string>();
                 if (t.ratePpm is { } ppm)
-                    details.Add($"taux {(ppm / 10000.0).ToString("0.###", CultureInfo.CurrentCulture)} %");
+                    details.Add($"taux {Utilities.FigureTexts.Percent(ppm / 10000.0, "0.###")}");
                 if (t.@base is { } taxBase)
                     details.Add($"base {StatsFormat.Value(taxBase, "money", currency)}");
                 if (Share(t.share) is { Length: > 0 } share)

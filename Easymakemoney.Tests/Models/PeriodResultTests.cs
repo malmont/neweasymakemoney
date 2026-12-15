@@ -75,7 +75,7 @@ public class PeriodResultTests : IDisposable
     }
 
     [Fact]
-    public void NetRateText_WithEnUsCulture_FormatsWithDot()
+    public void NetRateText_EvenWithEnUsCulture_IsFrench()
     {
         CultureInfo.CurrentCulture = new CultureInfo("en-US");
 
@@ -85,8 +85,8 @@ public class PeriodResultTests : IDisposable
         };
 
         Assert.True(pr.HasNetRate);
-        Assert.Contains("15.2", pr.NetRateText);
-        Assert.Contains("% des ventes", pr.NetRateText);
+        // Lot LISIBILITÉ-D : un seul format de pourcentage, français, quelle que soit la langue du téléphone.
+        Assert.Equal("15,2\u00A0% des ventes", pr.NetRateText);
     }
 
     [Fact]

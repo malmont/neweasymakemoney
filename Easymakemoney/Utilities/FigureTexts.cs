@@ -16,7 +16,7 @@ public static class FigureTexts
     public const string PeriodPurchases = "Achats de stock de la période";
     public const string OrderPurchases = "Achats de stock de cette commande";
     public const string OtherPosts = "Autres postes (non prévus)";
-    public const string SetGeneralBudget = "Régler un budget général";
+    public const string SetGeneralBudget = "Régler le budget de la période";
     public const string EditBudget = "Modifier le budget";
 
     /// <summary>Repli d'une pastille hors du plan, quand le serveur ne sert ni libellé ni montant.</summary>
@@ -30,6 +30,57 @@ public static class FigureTexts
     public const string MarginRateHelp = "Ce que vous gagnez sur un article, comparé à ce qu'il vous a coûté.";
     public const string MarkupRateHelp = "La part du prix de vente qui vous reste une fois l'article payé.";
     public const string CoefficientHelp = "Le nombre par lequel on multiplie le coût d'achat pour obtenir le prix de vente.";
+
+    // Lot LISIBILITÉ-D : un seul mot pour une même chose, mot pour mot avec la gestion web (gestion.json, branche lisib-d-w).
+    public const string PeriodBudget = "Budget de la période";
+    public const string OrderBudget = "Budget de la commande";
+    public const string ProductPrices = "Prix et coefficient";
+    public const string Sales = "Ventes (hors taxes)";
+    public const string Received = "Encaissé (taxes comprises)";
+    public const string Margin = "Marge";
+    public const string SupplierShipping = "Port payé aux fournisseurs";
+    public const string CustomerShipping = "Port facturé aux clients";
+    public const string SupplierOrders = "Achats (commandes fournisseurs)";
+    public const string NewSupplierOrder = "Nouvelle commande fournisseur";
+    public const string CustomerOrders = "Commandes clients";
+    public const string VariableCosts = "Frais variables (hors loyer, salaires et autres frais fixes)";
+    public const string StockCostTitle = "Stock au prix d'achat (argent immobilisé)";
+    public const string BreakEven = "Ventes nécessaires pour ne pas perdre d'argent";
+    public const string Levers = "Ce qui peut améliorer le résultat";
+    public const string Dismiss = "Masquer";
+    public const string NetGainLabel = "Gain net";
+    public const string NetGainHint = "marge en plus − coût";
+    public const string Tolerance = "Petit écart accepté entre votre banque et l'appli";
+
+    /// <summary>« Si tout est vendu : 5 400,00 $ de ventes » (statistiques, sous le stock au prix d'achat).</summary>
+    public static string IfAllSold(string amount) => $"Si tout est vendu : {amount} de ventes";
+
+    /// <summary>« Sur 100,00 $ vendus, il vous reste 44,40 $ » : le taux de marque dit en argent.</summary>
+    public static string KeptPer100(string hundred, string amount) => $"Sur {hundred} vendus, il vous reste {amount}";
+
+    /// <summary>« Gain net : +120,00 $ » (publicité, quand le serveur sert netGain).</summary>
+    public static string NetGain(string amount) => $"Gain net : {amount}";
+
+    /// <summary>« Solde le plus bas prévu (14 prochains jours) ».</summary>
+    public static string LowestBalance(int days) => $"Solde le plus bas prévu ({days} prochains jours)";
+
+    /// <summary>« 1 crédit IA », « 2 crédits IA ».</summary>
+    public static string AiCredits(int count) => count is 0 or 1 ? $"{count} crédit IA" : $"{count} crédits IA";
+
+    /// <summary>Espace insécable (U+00A0) posée devant « % ».</summary>
+    public const char Nbsp = '\u00A0';
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-CA");
+
+    /// <summary>
+    /// Pourcentage au format français, le seul de l'application : « 44,4 % » (virgule décimale, espace insécable avant %),
+    /// jamais « 44.4% ». <paramref name="format"/> règle les décimales (« 0.# » par défaut, « 0 » pour un entier).
+    /// </summary>
+    public static string Percent(double value, string format = "0.#") => value.ToString(format, French) + Nbsp + "%";
+
+    /// <summary>« +12 % », « −8 % », « 0 % » : variation signée (signe moins typographique).</summary>
+    public static string SignedPercent(double value, string format = "0.#") =>
+        value > 0 ? "+" + Percent(value, format) : value < 0 ? "−" + Percent(Math.Abs(value), format) : Percent(0, format);
 
     /// <summary>« Au-delà du plan de 376,81 $ ».</summary>
     public static string OverPlan(string amount) => $"Au-delà du plan de {amount}";

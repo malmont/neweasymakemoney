@@ -55,10 +55,10 @@ namespace Easymakemoney.Models
                     cards.Add(new StatsCard(key, title, term, indicator, higherIsBetter, currency, HasPrevious, LastYearChangeLabel));
             }
 
-            Add("revenue", "Ventes", "ventes", indicators.revenue, true);
+            Add("revenue", Utilities.FigureTexts.Sales, "ventes", indicators.revenue, true);
             Add("grossMargin", "Marge", "marge", indicators.grossMargin, true);
             Add("grossMarginRate", "Taux de marque", "taux-de-marque", indicators.grossMarginRate, true);
-            Add("orders", "Commandes", "commandes", indicators.orders, true);
+            Add("orders", Utilities.FigureTexts.CustomerOrders, "commandes", indicators.orders, true);
             Add("averageBasket", "Panier moyen", "panier-moyen", indicators.averageBasket, true);
             Add("returnRate", "Taux de retour", "taux-retour", indicators.returnRate, false);
             Add("stockValue", "Valeur du stock", "valeur-stock", indicators.stockValue, null);
@@ -324,7 +324,7 @@ namespace Easymakemoney.Models
             return unit switch
             {
                 "money" => SiteCurrency.FormatCents(v, null, currency),
-                "percent" => v.ToString("0.#", CultureInfo.CurrentCulture) + " %",
+                "percent" => Utilities.FigureTexts.Percent(v),
                 _ => Math.Round(v).ToString("N0", CultureInfo.CurrentCulture),
             };
         }
@@ -335,8 +335,9 @@ namespace Easymakemoney.Models
             if (change is not { } c)
                 return string.Empty;
             var sign = c > 0 ? "+" : c < 0 ? "−" : string.Empty;
-            var amount = Math.Abs(c).ToString("0.#", CultureInfo.CurrentCulture);
-            var unit = changeUnit == "points" ? " pt" : " %";
+            // Lot LISIBILITÉ-D : format français, espace insécable avant l'unité (« +12,3 % »).
+            var amount = Math.Abs(c).ToString("0.#", CultureInfo.GetCultureInfo("fr-CA"));
+            var unit = changeUnit == "points" ? "\u00A0pt" : "\u00A0%";
             return $"{sign}{amount}{unit} {suffix}";
         }
 

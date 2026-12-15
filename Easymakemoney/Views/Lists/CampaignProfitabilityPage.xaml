@@ -57,6 +57,20 @@
                         <Label Text="{Binding Report.StatusText}" FontFamily="InterSemiBold" FontSize="14" TextColor="#B45309" />
                     </Border>
 
+                    <!-- Lot LISIBILITÉ-D : gain net en gros, quand le serveur le sert -->
+                    <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding Report.HasNetGain}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding Report.NetGainText}" FontFamily="InterBold" FontSize="30" TextColor="{StaticResource UiTextPrimary}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding Report.IsNetGainLoss}" Value="True">
+                                        <Setter Property="TextColor" Value="#B91C1C" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Text="{Binding Report.NetGainHint}" Style="{StaticResource UiBody}" FontSize="13" />
+                        </VerticalStackLayout>
+                    </components:UiCard>
+
                     <!-- Gain en marge pour 1 $ investi -->
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16">
                         <VerticalStackLayout Spacing="6">
@@ -66,7 +80,14 @@
                                     <Label Text="Estimation" FontFamily="InterBold" FontSize="12" TextColor="{DynamicResource ThemePrimary}" />
                                 </Border>
                             </Grid>
-                            <Label Text="{Binding Report.GainText}" FontFamily="InterBold" FontSize="36" TextColor="{Binding GainColor}" />
+                            <Label Text="{Binding Report.GainText}" FontFamily="InterBold" FontSize="36" TextColor="{Binding GainColor}">
+                                <Label.Triggers>
+                                    <!-- Avec le gain net, le ratio passe en plus petit -->
+                                    <DataTrigger TargetType="Label" Binding="{Binding Report.HasNetGain}" Value="True">
+                                        <Setter Property="FontSize" Value="20" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
                             <Label Text="{Binding Report.GainCaption}" Style="{StaticResource UiBody}" FontSize="14" />
                             <Label Text="{Binding Report.GainVerdict}" FontFamily="InterSemiBold" FontSize="14" TextColor="{Binding GainColor}" />
                             <Label Text="{Binding Report.RevenueGainText}" IsVisible="{Binding Report.HasRevenueGain}" Style="{StaticResource UiBody}" FontSize="13" />

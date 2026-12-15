@@ -214,7 +214,7 @@ namespace Easymakemoney.Models
                 case "money" when value.Type is JTokenType.Integer or JTokenType.Float:
                     return SiteCurrency.FormatCents(value.Value<double>(), null, currency);
                 case "percent" when value.Type is JTokenType.Integer or JTokenType.Float:
-                    return value.Value<double>().ToString("0.##", culture) + " %";
+                    return Utilities.FigureTexts.Percent(value.Value<double>(), "0.##");
                 case "days" when value.Type is JTokenType.Integer or JTokenType.Float:
                     var days = value.Value<double>();
                     return days == 1 ? "1 jour" : days.ToString("0.#", culture) + " jours";

@@ -285,7 +285,7 @@ public class PrevClairTests : IDisposable
     {
         Assert.Null(PrevPeriodRules.RefusalText(JObject.Parse("""{ "fields": { "amount": "REQUIRED" } }"""), "VALIDATION_FAILED"));
         Assert.Null(PrevPeriodRules.RefusalText(null, "SOMETHING"));
-        Assert.Contains("épuisées", PrevProposalRules.RefusalText("AI_CREDITS_EXHAUSTED", null));
+        Assert.Contains("épuisés", PrevProposalRules.RefusalText("AI_CREDITS_EXHAUSTED", null));
     }
 
     // --- Plan servi : phrase, état, périodes ---
@@ -492,7 +492,7 @@ public class PrevClairTests : IDisposable
             new() { periodId = 12, reason = "PERIOD_HAS_OWN_PLAN" },
         };
 
-        Assert.Equal("1 période déjà fermée n'a pas été touchée. 2 périodes gardent leur propre plan.", PrevProposalRules.SkippedText(skipped));
+        Assert.Equal("1 période déjà clôturée n'a pas été touchée. 2 périodes gardent leur propre plan.", PrevProposalRules.SkippedText(skipped));
         Assert.Equal("1 période garde son propre plan.", PrevProposalRules.SkippedText(skipped.Skip(2).ToList()));
         Assert.Equal(string.Empty, PrevProposalRules.SkippedText(new List<PrevSkippedPeriod>()));
     }

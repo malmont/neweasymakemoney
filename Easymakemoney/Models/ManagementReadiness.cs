@@ -98,7 +98,7 @@ namespace Easymakemoney.Models
                     ? $"L'essentiel est prêt. {Improvements.Count} réglage{(Improvements.Count > 1 ? "s" : "")} conseillé{(Improvements.Count > 1 ? "s" : "")} pour des chiffres plus complets."
                     : "Tout est prêt.";
 
-        public string ProgressText => $"{Done.Count} sur {Total} · {Percent} %";
+        public string ProgressText => $"{Done.Count} sur {Total} · {Utilities.FigureTexts.Percent(Percent, "0")}";
 
         /// <summary>Réglages conseillés faisables dans l'appli (les étapes « sur le site » ou à venir ne relancent pas l'accueil).</summary>
         public int OpenableImprovements => Improvements.Count(step => step.CanOpen);

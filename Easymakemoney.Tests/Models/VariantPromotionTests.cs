@@ -62,7 +62,7 @@ public class VariantPromotionTests : IDisposable
 
         Assert.Equal("XL · Noir", row.Label);
         Assert.Contains("→", row.PriceText);
-        Assert.Equal("Marge 48,7 % → 35,9 %", row.MarginText);
+        Assert.Equal("Marge 48,7\u00A0% → 35,9\u00A0%", row.MarginText);
         Assert.Equal("Remplace la promotion de l'article pendant ces dates", row.AlertsText);
     }
 
@@ -102,7 +102,7 @@ public class VariantPromotionTests : IDisposable
     {
         var item = new VariantPromotionItem { name = "T-shirt Horizon", variantLabel = "XL · Noir", percent = 12.5, price = 3412, basePrice = 3900, startDate = "2026-11-12", endDate = "2026-11-21", status = "upcoming", Currency = "CAD" };
         Assert.Equal("T-shirt Horizon · XL · Noir", item.Title);
-        Assert.StartsWith("−12,5 % : ", item.PriceText);
+        Assert.StartsWith("−12,5\u00A0% : ", item.PriceText);
         Assert.Equal("À venir", item.StatusText);
         Assert.True(item.CanEnd);
         var ending = new VariantPromotionItem { status = "active", endedAt = "2026-11-11T20:00:00+00:00" };

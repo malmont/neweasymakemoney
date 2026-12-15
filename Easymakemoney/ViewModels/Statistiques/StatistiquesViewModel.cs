@@ -23,7 +23,7 @@ namespace Easymakemoney.ViewModels.Statistiques
             _dialogService = dialogService;
             Ranges = StatsChoice.List(("today", "Aujourd'hui"), ("7d", "7 jours"), ("month", "Mois"), ("year", "Année"), ("period", "Période"), ("custom", "Dates"));
             Sources = StatsChoice.List(("all", "Tout"), ("ecommerce", "Boutique en ligne"), ("pos", "Caisse"), ("mobile_app", "Application"));
-            Metrics = StatsChoice.List(("revenue", "Ventes"), ("grossMargin", "Marge"), ("orders", "Commandes"), ("received", "Encaissé"), ("expenses", "Frais"), ("stockValue", "Valeur du stock"), ("shipping", "Port"), ("taxes", "Taxes"));
+            Metrics = StatsChoice.List(("revenue", Utilities.FigureTexts.Sales), ("grossMargin", "Marge"), ("orders", Utilities.FigureTexts.CustomerOrders), ("received", Utilities.FigureTexts.Received), ("expenses", "Frais"), ("stockValue", "Valeur du stock"), ("shipping", Utilities.FigureTexts.CustomerShipping), ("taxes", "Taxes"));
             StatsChoice.Select(Ranges, "month");
             StatsChoice.Select(Sources, "all");
             StatsChoice.Select(Metrics, "revenue");

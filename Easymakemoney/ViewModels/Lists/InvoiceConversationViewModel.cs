@@ -126,7 +126,7 @@ namespace Easymakemoney.ViewModels.Lists
             : null;
 
         public string? CreditsText => Conversation?.credits is { remaining: { } remaining, monthly: { } monthly }
-            ? $"Unités IA : {remaining} sur {monthly} ce mois-ci"
+            ? $"Crédits IA : {remaining} sur {monthly} ce mois-ci"
             : null;
 
         /// <summary>Ouvre le fil du document (ou reprend celui déjà ouvert), puis suit la lecture.</summary>
@@ -367,7 +367,7 @@ namespace Easymakemoney.ViewModels.Lists
             if (IsBusy || _documentId == 0)
                 return;
             if (!await _dialogService.ConfirmAsync("Relire la facture",
-                    "Relancer la lecture par l'IA ? Cela consomme une unité IA du mois.", "Relire", "Annuler"))
+                    "Relancer la lecture par l'IA ? Cela consomme un crédit IA du mois.", "Relire", "Annuler"))
                 return;
             try
             {
@@ -465,9 +465,9 @@ namespace Easymakemoney.ViewModels.Lists
         private static string? AiRefusalText(ApiException e) => e.ApiError.Code switch
         {
             "AI_DAILY_LIMIT" => "La limite de réponses de l'IA pour aujourd'hui est atteinte. Répondez avec les boutons : c'est gratuit.",
-            "AI_CREDITS_EXHAUSTED" => "Plus d'unités IA ce mois-ci. Répondez avec les boutons : c'est gratuit.",
+            "AI_CREDITS_EXHAUSTED" => "Plus de crédits IA ce mois-ci. Répondez avec les boutons : c'est gratuit.",
             "AI_NOT_INCLUDED" => "La phrase libre n'est pas comprise dans votre forfait. Répondez avec les boutons.",
-            "AI_UNAVAILABLE" => "L'IA est indisponible pour le moment ; aucune unité n'a été utilisée. Réessayez plus tard ou répondez avec les boutons.",
+            "AI_UNAVAILABLE" => "L'IA est indisponible pour le moment ; aucun crédit n'a été utilisé. Réessayez plus tard ou répondez avec les boutons.",
             "VALIDATION_FAILED" => e.ApiError.Errors.FirstOrDefault()?.Message ?? e.Message,
             _ => null,
         };

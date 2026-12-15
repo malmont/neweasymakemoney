@@ -206,7 +206,7 @@ public class StatsChartView : GraphicsView, IDrawable
     }
 
     private string Format(double value) => IsPercent
-        ? value.ToString("0.#") + " %"
+        ? Utilities.FigureTexts.Percent(value)
         : IsMoney
         ? SiteCurrency.FormatCents(value, null, Currency)
         : Math.Round(value).ToString("N0");

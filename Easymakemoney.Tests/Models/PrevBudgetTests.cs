@@ -105,7 +105,7 @@ public class PrevBudgetTests : IDisposable
         var plan = Read(Json).plan!;
 
         Assert.Equal(
-            $"Budget achats prévu pour Printemps 2027 : {Money(500000)} · déjà pris : {Money(320000)} · reste : {Money(180000)}",
+            $"Budget des achats de stock prévu pour Printemps 2027 : {Money(500000)} · déjà pris : {Money(320000)} · reste : {Money(180000)}",
             plan.Text);
         Assert.False(plan.IsWarning);
         Assert.False(plan.HasOver);
@@ -129,16 +129,16 @@ public class PrevBudgetTests : IDisposable
         Assert.True(plan.IsWarning);
         Assert.True(plan.HasOver);
         Assert.Equal(
-            $"Budget achats prévu pour Printemps 2027 : {Money(500000)} · déjà pris : {Money(512000)} · reste : {Money(-12000)} · au-delà du plan de {Money(12000)}",
+            $"Budget des achats de stock prévu pour Printemps 2027 : {Money(500000)} · déjà pris : {Money(512000)} · reste : {Money(-12000)} · au-delà du plan de {Money(12000)}",
             plan.Text);
     }
 
     [Theory]
-    [InlineData(PrevBudgetTypes.Purchases, "achats")]
-    [InlineData(PrevBudgetTypes.Other, "notes de frais")]
-    [InlineData(PrevBudgetTypes.Trip, "voyage")]
-    [InlineData(PrevBudgetTypes.Shipping, "port")]
-    [InlineData(PrevBudgetTypes.Advertising, "publicité")]
+    [InlineData(PrevBudgetTypes.Purchases, "des achats de stock")]
+    [InlineData(PrevBudgetTypes.Other, "des autres frais")]
+    [InlineData(PrevBudgetTypes.Trip, "des voyages d’achat")]
+    [InlineData(PrevBudgetTypes.Shipping, "du port payé aux fournisseurs")]
+    [InlineData(PrevBudgetTypes.Advertising, "de publicité")]
     public void PostLabels_InPlainFrench(string type, string label)
     {
         Assert.Equal(label, PrevBudgetTypes.PostLabel(type));
@@ -151,7 +151,7 @@ public class PrevBudgetTests : IDisposable
         var plan = Line();
         plan.periodLabel = null;
 
-        Assert.StartsWith("Budget achats prévu pour 2027-P01 : ", plan.Text);
+        Assert.StartsWith("Budget des achats de stock prévu pour 2027-P01 : ", plan.Text);
     }
 
     // ----- « Utiliser le reste » -----

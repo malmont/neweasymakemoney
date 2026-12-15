@@ -86,7 +86,7 @@ namespace Easymakemoney.Models
         };
 
         private static string Money(long? cents) => cents is { } value ? SiteCurrency.FormatCents(value) : "—";
-        private static string Rate(double? rate) => rate is { } value ? value.ToString("0.#", CultureInfo.CurrentCulture) + " %" : "—";
+        private static string Rate(double? rate) => rate is { } value ? Utilities.FigureTexts.Percent(value) : "—";
     }
 
     public class PromotionVariantsOwnPrice

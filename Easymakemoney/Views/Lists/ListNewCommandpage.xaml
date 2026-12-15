@@ -9,7 +9,7 @@
              x:Class="Easymakemoney.Views.Lists.ListNewCommandPage"
              x:Name="Page"
              Style="{StaticResource UiPage}"
-             Title="Commandes">
+             Title="Achats (commandes fournisseurs)">
 
     <ContentPage.Resources>
         <ResourceDictionary>
@@ -19,7 +19,7 @@
 
     <Grid RowDefinitions="Auto,*">
         <VerticalStackLayout>
-            <components:AppHeader Title="Commandes" />
+            <components:AppHeader Title="Achats (commandes fournisseurs)" />
             <Border IsVisible="{Binding IsClosed}" Margin="16,12,16,0" Padding="12,10" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="#FEE2E2">
                 <Label Text="Période clôturée : plus rien ne peut y être ajouté." FontFamily="InterSemiBold" FontSize="14" TextColor="#B91C1C" />
             </Border>

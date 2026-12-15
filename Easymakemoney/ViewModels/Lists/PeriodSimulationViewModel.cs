@@ -57,8 +57,8 @@ namespace Easymakemoney.ViewModels.Lists
         public string PriceText => PricePercent switch
         {
             0 => "Prix de vente inchangés",
-            > 0 => $"Prix de vente : +{PricePercent:0} %",
-            _ => $"Prix de vente : −{Math.Abs(PricePercent):0} %",
+            > 0 => $"Prix de vente : +{Utilities.FigureTexts.Percent(PricePercent, "0")}",
+            _ => $"Prix de vente : −{Utilities.FigureTexts.Percent(Math.Abs(PricePercent), "0")}",
         };
 
         /// <summary>Articles visés par la promotion (conseil du guide) ; vide : tout le stock restant.</summary>
@@ -67,8 +67,8 @@ namespace Easymakemoney.ViewModels.Lists
         public string PromotionText => PromotionPercent == 0
             ? "Aucune promotion"
             : _promotionProductIds.Count == 0
-                ? $"Promotion de {PromotionPercent:0} % sur le stock restant"
-                : $"Promotion de {PromotionPercent:0} % sur {(_promotionProductIds.Count == 1 ? "1 article choisi" : $"{_promotionProductIds.Count} articles choisis")}";
+                ? $"Promotion de {Utilities.FigureTexts.Percent(PromotionPercent, "0")} sur le stock restant"
+                : $"Promotion de {Utilities.FigureTexts.Percent(PromotionPercent, "0")} sur {(_promotionProductIds.Count == 1 ? "1 article choisi" : $"{_promotionProductIds.Count} articles choisis")}";
 
         /// <summary>Promotion préparée par un conseil : seulement sur les articles du conseil.</summary>
         public void PresetPromotion(double percent, IReadOnlyCollection<int> productIds)

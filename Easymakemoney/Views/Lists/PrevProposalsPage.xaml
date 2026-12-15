@@ -149,7 +149,7 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
                 <ActivityIndicator IsRunning="{Binding IsValidating}" IsVisible="{Binding IsValidating}" />
-                <Label Text="Valider un scénario écrit les budgets des périodes à venir ; les périodes déjà fermées ne sont jamais touchées." IsVisible="{Binding HasScenarios}"
+                <Label Text="Valider un scénario écrit les budgets des périodes à venir ; les périodes déjà clôturées ne sont jamais touchées." IsVisible="{Binding HasScenarios}"
                        Style="{StaticResource UiBody}" FontSize="12" />
             </VerticalStackLayout>
         </ScrollView>

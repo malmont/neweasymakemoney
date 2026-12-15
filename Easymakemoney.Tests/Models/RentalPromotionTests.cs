@@ -43,7 +43,7 @@ public class RentalPromotionTests : IDisposable
 
         Assert.True(preview.CanApply);
         Assert.False(preview.HasBlocking);
-        Assert.Equal("−20 % du 12/11/2026 au 11/12/2026 (30 jours), le samedi et le dimanche.", preview.PeriodText);
+        Assert.Equal("−20\u00A0% du 12/11/2026 au 11/12/2026 (30 jours), le samedi et le dimanche.", preview.PeriodText);
         var row = Assert.Single(preview.Rows());
         Assert.True(row.IsOk);
         Assert.False(row.HasStatus);
@@ -111,7 +111,7 @@ public class RentalPromotionTests : IDisposable
     public void Item_Texts_AndEndability()
     {
         var item = new RentalPromotionItem { batchId = 1, name = "Ponton", percent = 20, startDate = "2026-11-21", endDate = "2026-12-28", weekdays = new() { 6, 7 }, status = "upcoming" };
-        Assert.Equal("Ponton · −20 %", item.Title);
+        Assert.Equal("Ponton · −20\u00A0%", item.Title);
         Assert.Equal("Du 21/11/2026 au 28/12/2026, le samedi et le dimanche", item.DatesText);
         Assert.Equal("À venir", item.StatusText);
         Assert.True(item.CanEnd);

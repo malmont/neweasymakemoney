@@ -60,8 +60,8 @@ namespace Easymakemoney.Models
         private static string ShortDay(RentalWeekday day) =>
             string.IsNullOrEmpty(day.label) ? day.weekday.ToString(CultureInfo.InvariantCulture) : day.label.Length > 3 ? day.label[..3] + "." : day.label;
 
-        public string HighDaysText => DaysText(highDays, $"Jours pleins (≥ {thresholds?.peak ?? 80} %)");
-        public string LowDaysText => DaysText(lowDays, $"Jours creux (< {thresholds?.low ?? 15} %)");
+        public string HighDaysText => DaysText(highDays, $"Jours pleins (≥ {Utilities.FigureTexts.Percent(thresholds?.peak ?? 80, "0.##")})");
+        public string LowDaysText => DaysText(lowDays, $"Jours creux (< {Utilities.FigureTexts.Percent(thresholds?.low ?? 15, "0.##")})");
         public bool HasHighDays => highDays.Count > 0;
         public bool HasLowDays => lowDays.Count > 0;
 
@@ -172,7 +172,7 @@ namespace Easymakemoney.Models
 
     public static class RentalFormat
     {
-        public static string Percent(double? value) => value is { } v ? v.ToString("0.#", CultureInfo.CurrentCulture) + " %" : "—";
+        public static string Percent(double? value) => value is { } v ? Utilities.FigureTexts.Percent(v) : "—";
     }
 
     /// <summary>Plage des statistiques de location : rien (période en cours), une période, ou des dates.</summary>

@@ -143,7 +143,7 @@ namespace Easymakemoney.ViewModels.Lists
         partial void OnSpendCategoryIndexChanged(int value) => IsUncertain = false;
         partial void OnSpendDateChanged(DateTime value) => IsUncertain = false;
 
-        public string UncertainText => "La réponse n'est pas arrivée. La vérification a peut-être été faite (1 unité d'IA) : relancez seulement si vous le voulez.";
+        public string UncertainText => "La réponse n'est pas arrivée. La vérification a peut-être été faite (1 crédit IA) : relancez seulement si vous le voulez.";
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasSpendResult))]

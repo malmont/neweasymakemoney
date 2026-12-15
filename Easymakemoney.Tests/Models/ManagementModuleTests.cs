@@ -296,7 +296,7 @@ public class ManagementModuleTests : IDisposable
 
         Assert.True(ai.IsIncluded);
         Assert.False(ai.IsExhausted);
-        Assert.StartsWith("Unités IA : 63 sur 100 ce mois-ci", ai.CreditsText);
+        Assert.StartsWith("Crédits IA : 63 sur 100 ce mois-ci", ai.CreditsText);
         // Date en français même sur un téléphone réglé en anglais (vu sur le simulateur : « 1 December »)
         var previous = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("en-US");
@@ -354,7 +354,7 @@ public class ManagementModuleTests : IDisposable
         await vm.LoadAiAsync();
 
         Assert.True(vm.HasAi);
-        Assert.StartsWith("Unités IA : 80 sur 100", vm.AiCreditsText);
+        Assert.StartsWith("Crédits IA : 80 sur 100", vm.AiCreditsText);
     }
 
     // ---------- Outils ----------

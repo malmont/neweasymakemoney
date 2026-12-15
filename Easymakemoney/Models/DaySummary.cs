@@ -41,7 +41,7 @@ namespace Easymakemoney.Models
                     ? parsed.DateTime.ToString("dddd", CultureInfo.GetCultureInfo("fr-CA"))
                     : "jour";
                 var at = HourText(trend.asOf) is { } hour ? $" à {hour}" : string.Empty;
-                return $"{sign}{Math.Abs(percent).ToString("0.#", CultureInfo.GetCultureInfo("fr-CA"))} % par rapport à un {day} habituel{at}";
+                return $"{sign}{Utilities.FigureTexts.Percent(Math.Abs(percent))} par rapport à un {day} habituel{at}";
             }
         }
 
@@ -121,7 +121,7 @@ namespace Easymakemoney.Models
         public string CashText => cash?.balance is { } balance ? $"Solde : {Money(balance)}" : string.Empty;
 
         public string? CashLowText => cash?.lowestIn14Days is { } low
-            ? $"Point bas sur 14 jours : {Money(low.amount)}"
+            ? $"{Utilities.FigureTexts.LowestBalance(14)} : {Money(low.amount)}"
             : null;
 
         public bool IsCashWarning => cash?.state is "warning" or "critical";

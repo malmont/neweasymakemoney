@@ -105,7 +105,7 @@ namespace Easymakemoney.ViewModels.Lists
         });
 
         private Task<bool> AskAdviceAsync() => _dialogService.ConfirmAsync("Avis de l'IA",
-            "Ajouter au bilan l'avis de l'IA ? Il coûte 1 unité, décomptée seulement s'il est rédigé. Sans avis, le bilan ne coûte rien.",
+            "Ajouter au bilan l'avis de l'IA ? Il coûte 1 crédit IA, décompté seulement s'il est rédigé. Sans avis, le bilan ne coûte rien.",
             "Avec l'avis", "Sans l'avis");
 
         /// <summary>Attend la fin de la fabrication, puis ouvre le PDF ; la liste est relue dans tous les cas.</summary>

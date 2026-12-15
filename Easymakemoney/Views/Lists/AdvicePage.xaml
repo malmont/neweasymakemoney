@@ -73,7 +73,7 @@
                                                 CommandParameter="{Binding .}"
                                                 BackgroundColor="{DynamicResource ThemePrimaryTint}" TextColor="{DynamicResource ThemePrimary}"
                                                 FontFamily="InterSemiBold" FontSize="14" CornerRadius="12" HeightRequest="42" />
-                                        <Button Grid.Column="1" Text="Écarter"
+                                        <Button Grid.Column="1" Text="Masquer"
                                                 Command="{Binding Path=BindingContext.DismissCommand, Source={x:Reference Page}, x:DataType=ContentPage}"
                                                 CommandParameter="{Binding .}"
                                                 BackgroundColor="Transparent" TextColor="{StaticResource UiTextSecondary}"

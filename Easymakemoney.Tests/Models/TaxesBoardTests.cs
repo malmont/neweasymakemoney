@@ -188,7 +188,7 @@ public class TaxesBoardTests : IDisposable
 
         Assert.Equal(text, c.ReducedRateText);
         Assert.Equal(toConfirm, c.ReducedRateToConfirm);
-        Assert.Equal(toConfirm ? "La case se coche dans le profil fiscal, écran des taux de la gestion web." : string.Empty, c.ReducedRateHint);
+        Assert.Equal(toConfirm ? "La case se coche dans le profil fiscal, écran « Taux d'impôts et de charges » de la gestion web." : string.Empty, c.ReducedRateHint);
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class TaxesBoardTests : IDisposable
     {
         var c = Read(NoProfileBoardJson).corporateTax!;
 
-        Assert.Equal("Profil fiscal à confirmer (pays, région, forme juridique) dans l'écran des taux. Cela se fait dans la gestion web, écran des taux.", c.NotEstimatedText);
+        Assert.Equal("Profil fiscal à confirmer (pays, région, forme juridique) dans l'écran des taux. Cela se fait dans la gestion web, écran « Taux d'impôts et de charges ».", c.NotEstimatedText);
     }
 
     // ----- tableau -----
@@ -357,11 +357,11 @@ public class TaxesBoardTests : IDisposable
     {
         var board = Read(NoProfileBoardJson);
 
-        Assert.Equal("Profil fiscal à confirmer (pays, région, forme juridique) dans l'écran des taux. Cela se fait dans la gestion web, écran des taux.", board.Rows[0].ReasonText);
-        Assert.Equal("Confirmez d'abord le profil fiscal du site dans l'écran des taux. Cela se fait dans la gestion web, écran des taux.", board.Rows[1].ReasonText);
+        Assert.Equal("Profil fiscal à confirmer (pays, région, forme juridique) dans l'écran des taux. Cela se fait dans la gestion web, écran « Taux d'impôts et de charges ».", board.Rows[0].ReasonText);
+        Assert.Equal("Confirmez d'abord le profil fiscal du site dans l'écran « Taux d'impôts et de charges ». Cela se fait dans la gestion web, écran « Taux d'impôts et de charges ».", board.Rows[1].ReasonText);
         Assert.False(board.Rows[0].HasAmount);
         Assert.True(board.Rows[2].available);
-        Assert.Equal("Fréquence de déclaration non réglée. Elle se règle dans la gestion web, écran des taux.", board.Rows[2].DueText);
+        Assert.Equal("Fréquence de déclaration non réglée. Elle se règle dans la gestion web, écran « Taux d'impôts et de charges ».", board.Rows[2].DueText);
     }
 
     [Fact]

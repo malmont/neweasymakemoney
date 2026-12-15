@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:components="clr-namespace:Easymakemoney.Components"
              xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:utilities="clr-namespace:Easymakemoney.Utilities"
              xmlns:Statistique="clr-namespace:Easymakemoney.ViewModels.Statistiques"
              x:DataType="Statistique:StatistiquesViewModel"
              x:Class="Easymakemoney.Views.Statistiques.StatistiquesPage"
@@ -304,6 +305,14 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+                    <!-- Lot LISIBILITÉ-D : le stock au prix d'achat (argent immobilisé) en gros, la valeur de vente en petit -->
+                    <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding Stock.HasStockCost}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{x:Static utilities:FigureTexts.StockCostTitle}" Style="{StaticResource UiBody}" FontSize="14" />
+                            <Label Text="{Binding Stock.StockCostText}" FontFamily="InterBold" FontSize="22" TextColor="{StaticResource UiTextPrimary}" />
+                            <Label Text="{Binding Stock.StockIfSoldText}" IsVisible="{Binding Stock.HasStockIfSold}" Style="{StaticResource UiBody}" FontSize="12" />
+                        </VerticalStackLayout>
+                    </components:UiCard>
                     <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding Stock.HasRows}">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="{Binding Stock.RowsTitle}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />

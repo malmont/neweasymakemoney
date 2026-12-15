@@ -146,7 +146,7 @@ namespace Easymakemoney.Models
         };
 
         private string Money(long cents) => SiteCurrency.FormatCents(cents, null, Currency);
-        private static string Rate(double? rate) => rate is { } r ? r.ToString("0.#", CultureInfo.CurrentCulture) + " %" : "—";
+        private static string Rate(double? rate) => rate is { } r ? Utilities.FigureTexts.Percent(r) : "—";
     }
 
     public class VariantPromotionApplyResult
@@ -186,7 +186,7 @@ namespace Easymakemoney.Models
         public string? Currency { get; set; }
 
         public string Title => string.IsNullOrWhiteSpace(variantLabel) ? $"{name}" : $"{name} · {variantLabel}";
-        public string PercentText => percent.ToString("0.##", CultureInfo.CurrentCulture) + " %";
+        public string PercentText => Utilities.FigureTexts.Percent(percent, "0.##");
         public string PriceText => $"−{PercentText} : {SiteCurrency.FormatCents(basePrice, null, Currency)} → {SiteCurrency.FormatCents(price, null, Currency)}";
         public string DatesText => $"Du {TreasuryDates.Short(startDate)} au {TreasuryDates.Short(endDate)}";
 

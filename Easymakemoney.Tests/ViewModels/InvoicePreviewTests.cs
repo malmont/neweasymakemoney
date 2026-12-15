@@ -51,7 +51,7 @@ public class InvoicePreviewTests : IDisposable
         var created = preview.PriceText(preview.Line(1)!);
         Assert.StartsWith("Prix de vente : ", created);
         Assert.Contains("marge", created);
-        Assert.Contains("61,9 %", created);
+        Assert.Contains("61,9\u00A0%", created);
         Assert.Equal("Prix de vente : à compléter (voir la ligne)", preview.PriceText(preview.Line(2)!));
         Assert.StartsWith("Prix de vente : inchangé (", preview.PriceText(preview.Line(3)!));
         Assert.Equal("Prix de vente : article à choisir", preview.PriceText(preview.Line(4)!));
@@ -120,6 +120,6 @@ public class InvoicePreviewTests : IDisposable
 
         Assert.Single(docs.PreviewCalls);
         Assert.Equal("Prix de vente : inchangé", vm.Lines.Single().SalePriceText);
-        Assert.Equal("Calculé par le serveur", vm.LinesTotalText);
+        Assert.Equal("Calculé par l'application", vm.LinesTotalText);
     }
 }

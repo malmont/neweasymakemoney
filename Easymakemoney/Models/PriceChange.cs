@@ -98,7 +98,7 @@ namespace Easymakemoney.Models
         };
 
         private string Money(long? cents) => cents is { } value ? SiteCurrency.FormatCents(value, null, Currency) : "—";
-        private static string Rate(double? rate) => rate is { } value ? value.ToString("0.#", CultureInfo.CurrentCulture) + " %" : "—";
+        private static string Rate(double? rate) => rate is { } value ? Utilities.FigureTexts.Percent(value) : "—";
     }
 
     public class PriceApplyResult
@@ -133,7 +133,7 @@ namespace Easymakemoney.Models
 
         public string Title => mode == "coefficient"
             ? $"Coefficient {value?.ToString("0.##", CultureInfo.CurrentCulture)} sur le coût"
-            : value is >= 0 ? $"Hausse de {value?.ToString("0.##", CultureInfo.CurrentCulture)} %" : $"Baisse de {Math.Abs(value ?? 0).ToString("0.##", CultureInfo.CurrentCulture)} %";
+            : value is >= 0 ? $"Hausse de {Utilities.FigureTexts.Percent(value ?? 0, "0.##")}" : $"Baisse de {Utilities.FigureTexts.Percent(Math.Abs(value ?? 0), "0.##")}";
 
         public string DetailText
         {

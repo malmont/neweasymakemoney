@@ -386,7 +386,7 @@ namespace Easymakemoney.Models
             + (scenario.HasReplaces ? scenario.ReplacesText + "\n\n" : string.Empty)
             + "Le plan sera écrit : les budgets des périodes concernées seront remplacés par ceux du plan"
             + (scenario.inputs?["trip"] is JObject ? ", et le voyage d'achat sera créé" : string.Empty)
-            + ". Une période déjà fermée n'est pas touchée.\n\nVous pourrez valider un autre plan plus tard.";
+            + ". Une période déjà clôturée n'est pas touchée.\n\nVous pourrez valider un autre plan plus tard.";
 
         /// <summary>Périodes laissées telles quelles : fermées, ou qui gardent leur propre plan (PERIOD_HAS_OWN_PLAN).</summary>
         public static string SkippedText(IReadOnlyCollection<PrevSkippedPeriod> skipped)
@@ -395,7 +395,7 @@ namespace Easymakemoney.Models
             var closed = skipped.Count - own.Count;
             var sentences = new List<string>();
             if (closed > 0)
-                sentences.Add($"{closed} période{(closed > 1 ? "s" : string.Empty)} déjà fermée{(closed > 1 ? "s" : string.Empty)} n'{(closed > 1 ? "ont" : "a")} pas été touchée{(closed > 1 ? "s" : string.Empty)}.");
+                sentences.Add($"{closed} période{(closed > 1 ? "s" : string.Empty)} déjà clôturée{(closed > 1 ? "s" : string.Empty)} n'{(closed > 1 ? "ont" : "a")} pas été touchée{(closed > 1 ? "s" : string.Empty)}.");
             if (own.Count > 0)
                 sentences.Add($"{own.Count} période{(own.Count > 1 ? "s gardent leur" : " garde son")} propre plan.");
             return string.Join(" ", sentences);

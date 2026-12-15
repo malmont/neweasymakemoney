@@ -59,7 +59,7 @@ public class PeriodResultChargesTests : IDisposable
         Assert.StartsWith("− ", pr.ChargesText);
         Assert.Equal("3450", Digits(pr.ChargesText));
         Assert.Equal("146550", Digits(pr.NetAfterChargesText));
-        Assert.Equal("29,3 % des ventes", pr.NetAfterChargesRateText);
+        Assert.Equal("29,3\u00A0% des ventes", pr.NetAfterChargesRateText);
         Assert.StartsWith("dont intérêts", pr.ChargesDetailText);
 
         // net et netAfterFixed sont inchangés.

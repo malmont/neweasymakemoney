@@ -185,7 +185,7 @@ public class PrevDashboardPlanTests : IDisposable
     [InlineData("profitability", true, "Résultat après frais fixes")]
     [InlineData("purchases", false, "Investi en stock pendant la période")]
     [InlineData("other", false, "Notes de frais")]
-    [InlineData("shipping", false, "Frais de port")]
+    [InlineData("shipping", false, "Port payé aux fournisseurs")]
     [InlineData("trip", false, null)]
     [InlineData("advertising", true, null)]
     [InlineData("inconnu", false, null)]
@@ -212,7 +212,7 @@ public class PrevDashboardPlanTests : IDisposable
         Assert.True(followUp.HasOthers);
         Assert.Equal("Non prévus par le plan : voyage d'achat (rien dépensé).", followUp.UnspentOtherText);
         Assert.Equal("Ventes très en retard sur le plan", followUp.SalesTitle);
-        Assert.Contains("-100 %", followUp.SalesText);
+        Assert.Contains("-100\u00A0%", followUp.SalesText);
         Assert.Equal("Sous le point mort : pas encore rentable à ce rythme", followUp.ProfitabilityTitle);
         Assert.True(followUp.IsEarly);
         Assert.True(followUp.HasCaveats);

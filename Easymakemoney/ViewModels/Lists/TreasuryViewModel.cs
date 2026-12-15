@@ -316,7 +316,7 @@ namespace Easymakemoney.ViewModels.Lists
 
             var initial = (Overview.Tolerance / 100.0).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
             var text = await _dialogService.PromptAsync(
-                "Écart toléré",
+                Utilities.FigureTexts.Tolerance,
                 "Un écart plus petit que ce montant entre le solde saisi et l'attendu est considéré comme rapproché (arrondis, petits frais).",
                 "Valider", "Annuler", initialValue: initial, keyboard: Keyboard.Numeric);
             if (text == null)

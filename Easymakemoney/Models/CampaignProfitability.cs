@@ -22,6 +22,13 @@ namespace Easymakemoney.Models
         public CampaignSalesMetrics? lastYear { get; set; }
         public CampaignUplift uplift { get; set; } = new();
         public CampaignGainPerDollar? gainPerDollar { get; set; }
+
+        /// <summary>
+        /// Lot LISIBILITÉ-D : gain net (marge en plus − coût), en cents, servi par le serveur ; null avant le début de la campagne
+        /// ou tant que le serveur ne le sert pas. Lu tel quel, jamais recalculé ici.
+        /// </summary>
+        public long? netGain { get; set; }
+
         public List<string> caveats { get; set; } = new();
     }
 
@@ -142,6 +149,11 @@ namespace Easymakemoney.Models
                 ? $"Ventes : {FormatGain(data.gainPerDollar.revenue, culture, currency)} pour {FormatGain(1, culture, currency)} investi"
                 : string.Empty;
 
+            // Lot LISIBILITÉ-D : le gain net en gros quand le serveur le sert ; sinon l'affichage d'avant (le ratio en gros).
+            HasNetGain = !IsNotStarted && data.netGain != null;
+            NetGainText = HasNetGain ? FigureTexts.NetGain(Signed(data.netGain!.Value)) : string.Empty;
+            IsNetGainLoss = HasNetGain && data.netGain < 0;
+
             StatusText = IsNotStarted
                 ? "Pas encore commencée : la mesure démarrera avec la campagne."
                 : IsRunning
@@ -188,6 +200,10 @@ namespace Easymakemoney.Models
         public string GainVerdict { get; }
         public string RevenueGainText { get; }
         public bool HasRevenueGain => RevenueGainText.Length > 0;
+        public bool HasNetGain { get; }
+        public string NetGainText { get; }
+        public string NetGainHint => FigureTexts.NetGainHint;
+        public bool IsNetGainLoss { get; }
         public bool IsNotStarted { get; }
         public bool IsRunning { get; }
         public string StatusText { get; }

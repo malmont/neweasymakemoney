@@ -464,7 +464,7 @@ namespace Easymakemoney.ViewModels.Lists
 
             // Total de vos lignes : celui du serveur (aperçu), jamais recalculé par l'appli.
             if (!_previewAvailable)
-                LinesTotalText = "Calculé par le serveur";
+                LinesTotalText = "Calculé par l'application";
 
             // Compteur et validation
             var validated = Lines.Count(l => l.IsValidated);

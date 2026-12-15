@@ -111,7 +111,7 @@ namespace Easymakemoney.Models
             : string.Empty;
 
         public List<string> ChangeLines() => changes.Select(c =>
-            $"{char.ToUpperInvariant(RentalRates.Label(c.type)[0])}{RentalRates.Label(c.type)[1..]} : {Money(c.before)} → {Money(c.after)}{(c.percent is { } p ? $" ({(p > 0 ? "+" : "−")}{Math.Abs(p).ToString("0.#", CultureInfo.CurrentCulture)} %)" : string.Empty)}").ToList();
+            $"{char.ToUpperInvariant(RentalRates.Label(c.type)[0])}{RentalRates.Label(c.type)[1..]} : {Money(c.before)} → {Money(c.after)}{(c.percent is { } p ? $" ({(p > 0 ? "+" : "−")}{Utilities.FigureTexts.Percent(Math.Abs(p))})" : string.Empty)}").ToList();
 
         private string Money(long? cents) => cents is { } v ? SiteCurrency.FormatCents(v, null, Currency) : "aucun tarif";
     }

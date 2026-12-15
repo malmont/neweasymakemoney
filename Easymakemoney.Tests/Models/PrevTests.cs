@@ -131,9 +131,9 @@ public class PrevTests : IDisposable
         var lines = JsonConvert.DeserializeObject<PrevTracking>(TrackingJson)!.PlanLines();
 
         Assert.Equal(1.0, lines[3].Progress);
-        Assert.Equal("120 %", lines[3].PercentText);
+        Assert.Equal("120\u00A0%", lines[3].PercentText);
         Assert.Equal(0.85, lines[2].Progress, 3);
-        Assert.Equal("85 %", lines[2].PercentText);
+        Assert.Equal("85\u00A0%", lines[2].PercentText);
         Assert.Equal(0, lines[1].Progress);
         Assert.Equal(string.Empty, lines[1].PercentText);
     }
@@ -274,6 +274,6 @@ public class PrevTests : IDisposable
     [Fact]
     public void Caveats_UnknownCode_GivesANeutralText()
     {
-        Assert.Equal("Remarque du serveur sur ce calcul.", PrevRules.CaveatText("SOMETHING_NEW"));
+        Assert.Equal("Remarque de l'application sur ce calcul.", PrevRules.CaveatText("SOMETHING_NEW"));
     }
 }

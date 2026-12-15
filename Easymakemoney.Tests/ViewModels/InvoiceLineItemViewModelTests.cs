@@ -194,7 +194,7 @@ public class InvoiceLineItemViewModelTests : IDisposable
         Assert.Contains("10", vm.QuantityCostText);
 
         // Le prix de vente n'est plus calculé par l'appli (aperçu du serveur, lot APERÇU-FACT)
-        Assert.Equal("Prix de vente : calculé par le serveur", vm.SalePriceText);
+        Assert.Equal("Prix de vente : calculé par l'application", vm.SalePriceText);
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public class InvoiceLineItemViewModelTests : IDisposable
         vm.SetCurrency("USD", "EUR", exchangeRate: 0.90);
 
         // Le prix vient du serveur ; sans aperçu reçu, l'appli n'en calcule aucun
-        Assert.Equal("Prix de vente : calculé par le serveur", vm.SalePriceText);
+        Assert.Equal("Prix de vente : calculé par l'application", vm.SalePriceText);
         vm.ServerPriceText = "Prix de vente : 18,00 €";
         Assert.Equal("Prix de vente : 18,00 €", vm.SalePriceText);
     }

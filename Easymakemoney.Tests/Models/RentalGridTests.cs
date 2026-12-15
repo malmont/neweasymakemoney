@@ -59,7 +59,7 @@ public class RentalGridTests : IDisposable
         Assert.Contains("promotion de location", preview.SharedText);
         var line = Assert.Single(preview.ChangeLines());
         Assert.StartsWith("La journée : ", line);
-        Assert.EndsWith("(+10,5 %)", line);
+        Assert.EndsWith("(+10,5\u00A0%)", line);
     }
 
     [Fact]

@@ -89,7 +89,7 @@ public class ApiErrorTests
         var error = ApiError.FromHttpResponse(string.Empty, HttpStatusCode.InternalServerError, null);
 
         Assert.Equal("InternalServerError", error.Code);
-        Assert.Equal("Erreur du serveur. Veuillez réessayer plus tard.", error.Message);
+        Assert.Equal("Erreur de l'application. Veuillez réessayer plus tard.", error.Message);
         Assert.Empty(error.Errors);
     }
 
@@ -111,7 +111,7 @@ public class ApiErrorTests
         var error = ApiError.FromHttpResponse(html, HttpStatusCode.BadGateway, null);
 
         Assert.Equal("BadGateway", error.Code);
-        Assert.Equal("Erreur du serveur. Veuillez réessayer plus tard.", error.Message);
+        Assert.Equal("Erreur de l'application. Veuillez réessayer plus tard.", error.Message);
         Assert.Empty(error.Errors);
     }
 

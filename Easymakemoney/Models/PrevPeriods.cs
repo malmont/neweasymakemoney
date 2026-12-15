@@ -593,7 +593,7 @@ namespace Easymakemoney.Models
                 {
                     case "category":
                     case "global":
-                        fallback = impact.kind == "global" ? "Budget global" : PrevRules.CategoryLabel(impact.category);
+                        fallback = impact.kind == "global" ? Utilities.FigureTexts.PeriodBudget : PrevRules.CategoryLabel(impact.category);
                         Add("Budget", impact.budget);
                         Add("Déjà fait", impact.done);
                         Add("À venir saisi", impact.upcomingEntered);

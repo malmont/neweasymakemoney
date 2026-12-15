@@ -240,8 +240,8 @@ public class ApiError
             _ => (int)statusCode switch
             {
                 429 => $"Trop de tentatives. Veuillez patienter {retryAfterSeconds ?? 60} secondes.",
-                >= 500 and <= 599 => "Erreur du serveur. Veuillez réessayer plus tard.",
-                _ => "Une erreur est survenue lors de la communication avec le serveur."
+                >= 500 and <= 599 => "Erreur de l'application. Veuillez réessayer plus tard.",
+                _ => "Une erreur est survenue (problème de connexion ou de l'application)."
             }
         };
     }

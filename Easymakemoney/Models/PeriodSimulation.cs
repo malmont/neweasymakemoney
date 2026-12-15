@@ -45,7 +45,7 @@ namespace Easymakemoney.Models
             {
                 Row("Ventes de la période", b.sales.total, s.sales.total, higherIsBetter: true),
                 Row("Dont ventes à venir", b.sales.projected, s.sales.projected, higherIsBetter: true),
-                Row("Marge brute", b.grossMargin, s.grossMargin, higherIsBetter: true),
+                Row(Utilities.FigureTexts.Margin, b.grossMargin, s.grossMargin, higherIsBetter: true),
                 RateRow("Taux de marque", b.tauxMarque, s.tauxMarque),
                 Row("Frais de la période", b.expenses.total, s.expenses.total, higherIsBetter: false),
                 Row("Résultat", b.result, s.result, higherIsBetter: true, isTotal: true),
@@ -75,14 +75,14 @@ namespace Easymakemoney.Models
                 "Ce que la période vendra en tout, hors taxes : les ventes déjà faites, plus les ventes estimées d'ici la fin de la période.",
             "Dont ventes à venir" =>
                 "La partie estimée des ventes : le rythme de vente des 30 derniers jours, prolongé jusqu'à la fin de la période, sans dépasser le stock disponible. Le reste est déjà vendu.",
-            "Marge brute" =>
+            "Marge" =>
                 "Ventes moins ce que ces articles vous ont coûté à l'achat.",
             "Taux de marque" =>
                 "La part de marge dans chaque vente. À 43 %, sur 100 $ vendus, il vous reste 43 $ après le coût d'achat.",
             "Frais de la période" =>
-                "Ce que la période vous coûte en plus des articles : voyage, frais de port, publicité et autres notes de frais. Pour chaque poste, le simulateur prend le plus grand entre le budget prévu et ce qui est déjà dépensé.",
+                "Ce que la période vous coûte en plus des articles : voyage, port payé aux fournisseurs, publicité et autres notes de frais. Pour chaque poste, le simulateur prend le plus grand entre le budget prévu et ce qui est déjà dépensé.",
             "Résultat" =>
-                "Marge brute moins frais : ce que la période vous rapporte réellement. Un résultat négatif est une perte.",
+                "Marge moins frais : ce que la période vous rapporte réellement. Un résultat négatif est une perte.",
             "Point mort (ventes nécessaires)" =>
                 "Le montant de ventes à atteindre pour ne pas perdre d'argent sur la période : frais ÷ taux de marque. Au-dessus vous gagnez, en dessous vous perdez.",
             "Frais fixes (part de la période)" =>
@@ -127,7 +127,7 @@ namespace Easymakemoney.Models
             };
         }
 
-        private static string Rate(double? rate) => rate is { } value ? value.ToString("0.##", CultureInfo.CurrentCulture) + " %" : "—";
+        private static string Rate(double? rate) => rate is { } value ? Utilities.FigureTexts.Percent(value, "0.##") : "—";
 
         private static int Tone(long? difference, bool? higherIsBetter)
         {
@@ -313,7 +313,7 @@ namespace Easymakemoney.Models
 
         public string PlannedText => string.Join(" · ", new[]
         {
-            ("purchases", "Stock"), ("trip", "Voyage"), ("shipping", "Port"), ("advertising", "Publicité"), ("other", "Autres"),
+            ("purchases", "Stock"), ("trip", "Voyage"), ("shipping", "Port payé aux fournisseurs"), ("advertising", "Publicité"), ("other", "Autres"),
         }.Where(entry => planned.ContainsKey(entry.Item1))
          .Select(entry => $"{entry.Item2} {Money(planned[entry.Item1])}"));
 

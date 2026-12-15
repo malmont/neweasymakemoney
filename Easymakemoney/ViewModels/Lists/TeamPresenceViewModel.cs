@@ -33,8 +33,8 @@ namespace Easymakemoney.ViewModels.Lists
 
         public const string EmptyText = "Personne n'est pointé en ce moment.";
         public const string ModuleInactiveText = "Le module Équipe n'est pas actif pour cette boutique.";
-        public const string ForbiddenText = "La liste des présents est réservée au gérant de la boutique.";
-        public const string OfflineText = "Hors connexion : la liste des présents n'est pas disponible.";
+        public const string ForbiddenText = "La liste « Qui est là » est réservée au gérant de la boutique.";
+        public const string OfflineText = "Hors connexion : la liste « Qui est là » n'est pas disponible.";
 
         public async Task LoadAsync()
         {

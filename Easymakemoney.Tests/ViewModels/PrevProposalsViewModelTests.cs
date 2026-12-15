@@ -225,7 +225,7 @@ public class PrevProposalsViewModelTests : IDisposable
         Assert.Equal("2027-01-10", (string?)body["trip"]!["startsOn"]);
         Assert.Equal(15000, (int)body["ads"]!);
         Assert.Contains("version 2", _dialog.ShownInfos.Single());
-        Assert.Contains("1 période déjà fermée n'a pas été touchée.", _dialog.ShownInfos.Single());
+        Assert.Contains("1 période déjà clôturée n'a pas été touchée.", _dialog.ShownInfos.Single());
         Assert.Equal(1, _backCalls);
         Assert.Null(vm.Scenarios[0].inputs!["previewHash"]);
     }
@@ -310,7 +310,7 @@ public class PrevProposalsViewModelTests : IDisposable
 
     [Theory]
     [InlineData("AI_NOT_INCLUDED", HttpStatusCode.Forbidden, "pas comprise dans votre formule")]
-    [InlineData("AI_CREDITS_EXHAUSTED", HttpStatusCode.PaymentRequired, "épuisées")]
+    [InlineData("AI_CREDITS_EXHAUSTED", HttpStatusCode.PaymentRequired, "épuisés")]
     [InlineData("AI_DAILY_LIMIT", HttpStatusCode.TooManyRequests, "Limite du jour")]
     public async Task Propose_AiRefusals_AreExplained(string code, HttpStatusCode status, string expected)
     {
@@ -333,7 +333,7 @@ public class PrevProposalsViewModelTests : IDisposable
         await vm.ProposeCommand.ExecuteAsync(null);
 
         Assert.True(vm.IsUncertain);
-        Assert.Contains("2 unités d'IA", vm.UncertainText);
+        Assert.Contains("2 crédits IA", vm.UncertainText);
         Assert.Equal(1, _service.ProposeCalls);
 
         await vm.RetryProposeCommand.ExecuteAsync(null);
@@ -394,7 +394,7 @@ public class PrevProposalsViewModelTests : IDisposable
     [Fact]
     public void ButtonText_ShowsTheCost()
     {
-        Assert.Equal("Me proposer 3 scénarios (2 unités d'IA)", Create().ProposeButtonText);
+        Assert.Equal("Me proposer 3 scénarios (2 crédits IA)", Create().ProposeButtonText);
     }
 
     private static string Plain(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ');

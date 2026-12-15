@@ -186,7 +186,7 @@ namespace Easymakemoney.ViewModels.Dashboard
         private static string Percent(double ratio)
         {
             var value = Math.Round(ratio * 100, MidpointRounding.AwayFromZero);
-            return value > 0 ? $"+{value:0} %" : $"{value:0} %";
+            return value > 0 ? "+" + Utilities.FigureTexts.Percent(value, "0") : Utilities.FigureTexts.Percent(value, "0");
         }
     }
 }

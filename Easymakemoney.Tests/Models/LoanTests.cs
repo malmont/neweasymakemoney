@@ -73,11 +73,11 @@ public class LoanTests : IDisposable
     private static string Digits(string text) => new(text.Where(char.IsDigit).ToArray());
 
     [Theory]
-    [InlineData(45000L, "4,5 %")]
-    [InlineData(0L, "0 %")]
-    [InlineData(300000L, "30 %")]
-    [InlineData(45678L, "4,5678 %")]
-    [InlineData(3600L, "0,36 %")]
+    [InlineData(45000L, "4,5\u00A0%")]
+    [InlineData(0L, "0\u00A0%")]
+    [InlineData(300000L, "30\u00A0%")]
+    [InlineData(45678L, "4,5678\u00A0%")]
+    [InlineData(3600L, "0,36\u00A0%")]
     public void PercentText_ConvertsPpmToFrenchPercent(long ppm, string expected)
     {
         Assert.Equal(expected, LoanRules.PercentText(ppm));
@@ -193,7 +193,7 @@ public class LoanTests : IDisposable
         Assert.Equal(100000, loan.schedule[2].PrepaymentAmount);
         Assert.Contains("remboursement anticipé", loan.schedule[2].WithCurrency("EUR").NoteText);
 
-        Assert.Equal("4,5 % · 12 mois · mensuelle · Échéances constantes", loan.TermsText);
+        Assert.Equal("4,5\u00A0% · 12 mois · mensuelle · Échéances constantes", loan.TermsText);
         Assert.Equal("Débloqué le 05/01/2026 · première échéance le 05/02/2026 · dernière le 05/01/2027", loan.DatesText);
         Assert.StartsWith("Prochaine échéance : 05/12/2026 · ", loan.NextInstalmentLine);
         Assert.Equal("45450", Digits(loan.CreditCostText));

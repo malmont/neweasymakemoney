@@ -26,11 +26,11 @@ namespace Easymakemoney.Models
         /// <summary>Nom du poste en clair, en minuscules (« Budget achats prévu pour… »).</summary>
         public static string PostLabel(string? type) => type switch
         {
-            Purchases => "achats",
-            Other => "notes de frais",
-            Trip => "voyage",
-            Shipping => "port",
-            Advertising => "publicité",
+            Purchases => "des achats de stock",
+            Other => "des autres frais",
+            Trip => "des voyages d’achat",
+            Shipping => "du port payé aux fournisseurs",
+            Advertising => "de publicité",
             _ => string.Empty,
         };
 

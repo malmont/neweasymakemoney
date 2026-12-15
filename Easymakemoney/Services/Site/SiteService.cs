@@ -125,7 +125,7 @@ public class SiteService : ISiteService
                     // Règle L6 : vérifier que tenant.host et tenant.code sont présents
                     if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(code))
                     {
-                        return SiteResult.Failure("Réponse du serveur incomplète.");
+                        return SiteResult.Failure("Réponse de l'application incomplète.");
                     }
 
                     var tenantContext = new TenantContext
@@ -140,7 +140,7 @@ public class SiteService : ISiteService
                 }
                 catch (Exception)
                 {
-                    return SiteResult.Failure("Réponse du serveur incomplète.");
+                    return SiteResult.Failure("Réponse de l'application incomplète.");
                 }
             }
 

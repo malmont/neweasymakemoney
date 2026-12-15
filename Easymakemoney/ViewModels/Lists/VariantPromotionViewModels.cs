@@ -233,7 +233,7 @@ namespace Easymakemoney.ViewModels.Lists
                 var period = preview.PeriodText;
                 var confirmed = await _dialogService.ConfirmAsync(
                     "Créer la promotion",
-                    $"{writable} variante(s) à −{request.Percent.ToString("0.##", CultureInfo.CurrentCulture)} %. {period}.\nElle s'applique en boutique et en caisse ; le prix normal revient tout seul à la fin.",
+                    $"{writable} variante(s) à −{Utilities.FigureTexts.Percent(request.Percent, "0.##")}. {period}.\nElle s'applique en boutique et en caisse ; le prix normal revient tout seul à la fin.",
                     "Créer", "Annuler");
                 if (!confirmed)
                     return;

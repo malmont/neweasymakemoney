@@ -91,7 +91,7 @@ public class PriceChangeTests
           "undoneAt": null, "undoable": false, "undoBlockedBy": "PRICE_EDITED_SINCE" }
         """)!;
 
-        Assert.Equal("Hausse de 5 %", batch.Title);
+        Assert.Equal("Hausse de 5\u00A0%", batch.Title);
         Assert.Contains("Gérant", batch.DetailText);
         Assert.Equal("Des prix ont été retouchés depuis", batch.StatusText);
         Assert.False(batch.CanUndo);

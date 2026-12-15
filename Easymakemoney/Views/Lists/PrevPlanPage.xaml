@@ -154,7 +154,7 @@
                                 </Border>
                                 <Label Text="{Binding DateError}" IsVisible="{Binding HasDateError}" Style="{StaticResource FormError}" />
 
-                                <Button Text="Vérifier cette dépense (1 unité d'IA)" Command="{Binding CheckSpendCommand}" IsVisible="{Binding CanCheckSpend}" HeightRequest="48" CornerRadius="12"
+                                <Button Text="Vérifier cette dépense (1 crédit IA)" Command="{Binding CheckSpendCommand}" IsVisible="{Binding CanCheckSpend}" HeightRequest="48" CornerRadius="12"
                                         FontFamily="InterBold" FontSize="15" BackgroundColor="{DynamicResource ThemePrimary}" TextColor="{DynamicResource ThemeOnPrimary}" />
                                 <ActivityIndicator IsRunning="{Binding IsChecking}" IsVisible="{Binding IsChecking}" />
 
@@ -225,7 +225,7 @@
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Nouveau plan" Style="{StaticResource UiTitle}" FontSize="18" />
-                            <Label Text="Choisissez de 1 à 4 périodes qui se suivent et la méthode des ventes ; le serveur calcule trois scénarios (fort, moyen, prudent), vous choisissez et vous validez." Style="{StaticResource UiBody}" FontSize="13" />
+                            <Label Text="Choisissez de 1 à 4 périodes qui se suivent et la méthode des ventes ; l'application calcule trois scénarios (fort, moyen, prudent), vous choisissez et vous validez." Style="{StaticResource UiBody}" FontSize="13" />
                             <Button Text="Faire un nouveau plan" Command="{Binding OpenProposalsCommand}" HeightRequest="44" CornerRadius="12"
                                     FontFamily="InterSemiBold" FontSize="14" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
                                     TextColor="{StaticResource UiTextPrimary}" />

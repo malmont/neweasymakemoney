@@ -70,7 +70,7 @@ public class YearStatisticsTests : IDisposable
         Assert.Contains("616", data.ResultText);
         Assert.True(data.HasProjection);
         Assert.Contains("rythme", data.ProjectionMethodText);
-        Assert.Equal("44,6 %", data.TauxMarqueText);
+        Assert.Equal("44,6\u00A0%", data.TauxMarqueText);
         Assert.Contains("Pas encore atteint", data.BreakEvenText);
         Assert.True(data.HasGap);
         Assert.Contains("Il manque", data.GapText);
@@ -81,7 +81,7 @@ public class YearStatisticsTests : IDisposable
     public void Composition_AddsUp_WithTermsForEachLine()
     {
         var rows = Read().CompositionRows();
-        Assert.Equal(new[] { "Ventes", "Marge", "Locations et abonnements", "Frais variables", "Frais fixes", "Résultat de l'entreprise" }, rows.Select(r => r.Title));
+        Assert.Equal(new[] { "Ventes (hors taxes)", "Marge", "Locations et abonnements", "Frais variables (hors loyer, salaires et autres frais fixes)", "Frais fixes", "Résultat de l'entreprise" }, rows.Select(r => r.Title));
         Assert.True(rows[^1].IsTotal);
         Assert.StartsWith("−", rows[3].Value);
         Assert.Contains("voyages", Read().VariableCostsDetail);
@@ -108,7 +108,7 @@ public class YearStatisticsTests : IDisposable
         var data = Read();
         var levers = data.LeverRows();
         Assert.Contains("sur l'exercice", levers[0].EffectText);
-        Assert.Equal("Hausse qui comblerait l'écart : 7,5 %", levers[0].RequiredText);
+        Assert.Equal("Hausse qui comblerait l'écart : 7,5\u00A0%", levers[0].RequiredText);
         Assert.True(levers[0].IsPrice);
         Assert.Contains("sous zéro", levers[1].EffectText);
         Assert.True(levers[1].CoversGap);
@@ -132,7 +132,7 @@ public class YearStatisticsTests : IDisposable
         Assert.Equal("2025-2026", data.Label);
         Assert.Contains("en perte", data.FinishedSummary);
         Assert.Contains("décembre 2025", data.BestMonthsText);
-        Assert.Contains("4,2 % plus hauts", data.HindsightText);
+        Assert.Contains("4,2\u00A0% plus hauts", data.HindsightText);
         Assert.False(data.HasProjection);
     }
 

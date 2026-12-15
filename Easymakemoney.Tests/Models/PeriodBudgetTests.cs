@@ -55,7 +55,7 @@ public class PeriodBudgetTests
             var budget = Read();
 
             var overrun = budget.lines[2].RemainingText;
-            Assert.StartsWith("Dépassé de", overrun);
+            Assert.StartsWith("Au-delà du plan de", overrun);
             Assert.Contains("30", overrun);
             Assert.Contains("€", overrun);
             Assert.DoesNotContain("$", overrun);

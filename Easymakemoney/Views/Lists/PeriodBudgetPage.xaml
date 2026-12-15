@@ -16,7 +16,7 @@
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="16" Spacing="12">
                 <Label Text="{Binding PeriodName}" Style="{StaticResource UiTitle}" FontSize="18" />
-                <Label Text="Période fermée : le budget est en lecture seule." IsVisible="{Binding ReadOnly}"
+                <Label Text="Période clôturée : le budget est en lecture seule." IsVisible="{Binding ReadOnly}"
                        Style="{StaticResource UiBody}" FontSize="13" />
                 <Label Text="Touchez un poste pour saisir son prévu." IsVisible="{Binding CanEdit}"
                        Style="{StaticResource UiBody}" FontSize="13" />

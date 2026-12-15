@@ -36,14 +36,14 @@ namespace Easymakemoney.Models
                 "existing" when line.price is { changed: true, currentPrice: { } before, newPrice: { } after } =>
                     $"Prix de vente : {Money(before)} → {Money(after)}{taxes}"
                     + (line.plannedMargin is { } newMargin && line.plannedMarginRate is { } newRate
-                        ? $" · marge {Money(newMargin)} ({newRate.ToString("0.#", culture)} %)"
+                        ? $" · marge {Money(newMargin)} ({Utilities.FigureTexts.Percent(newRate)})"
                         : string.Empty)
                     + (line.price.belowCost ? " · sous le coût d'achat" : string.Empty),
                 "existing" => line.currentPrice is { } current ? $"Prix de vente : inchangé ({Money(current)}{taxes})" : "Prix de vente : inchangé",
                 "create" when line.plannedPrice is { } price =>
                     $"Prix de vente : {Money(price)}{taxes}"
                     + (line.plannedMargin is { } margin && line.plannedMarginRate is { } rate
-                        ? $" · marge {Money(margin)} ({rate.ToString("0.#", culture)} %)"
+                        ? $" · marge {Money(margin)} ({Utilities.FigureTexts.Percent(rate)})"
                         : string.Empty),
                 "create" => "Prix de vente : à compléter (voir la ligne)",
                 _ => "Prix de vente : article à choisir",

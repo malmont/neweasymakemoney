@@ -53,7 +53,7 @@ namespace Easymakemoney.Services
 				}
 				catch (Exception)
 				{
-					return (null, new ApiError { Code = "INVALID_RESPONSE", Message = "Réponse du serveur incomplète." });
+					return (null, new ApiError { Code = "INVALID_RESPONSE", Message = "Réponse de l'application incomplète." });
 				}
 			}
 
@@ -100,7 +100,7 @@ namespace Easymakemoney.Services
 				}
 				catch (Exception)
 				{
-					return (null, new ApiError { Code = "INVALID_RESPONSE", Message = "Réponse du serveur incomplète." });
+					return (null, new ApiError { Code = "INVALID_RESPONSE", Message = "Réponse de l'application incomplète." });
 				}
 			}
 

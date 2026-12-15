@@ -24,7 +24,7 @@ namespace Easymakemoney.Models
         public bool IsLossAfterFixed => (result.netAfterFixed ?? result.net) < 0;
 
         public string NetAfterFixedRateText => result.netAfterFixedRate.HasValue
-            ? $"{result.netAfterFixedRate.Value.ToString("0.#", CultureInfo.CurrentCulture)} % des ventes"
+            ? $"{Utilities.FigureTexts.Percent(result.netAfterFixedRate.Value)} des ventes"
             : string.Empty;
 
         public bool HasNetAfterFixedRate => HasFixedCosts && result.netAfterFixedRate.HasValue;
@@ -74,7 +74,7 @@ namespace Easymakemoney.Models
         public bool IsLossAfterCharges => (result.netAfterCharges ?? result.netAfterFixed ?? result.net) < 0;
 
         public string NetAfterChargesRateText => result.netAfterChargesRate.HasValue
-            ? $"{result.netAfterChargesRate.Value.ToString("0.#", CultureInfo.CurrentCulture)} % des ventes"
+            ? $"{Utilities.FigureTexts.Percent(result.netAfterChargesRate.Value)} des ventes"
             : string.Empty;
 
         public bool HasNetAfterChargesRate => HasCharges && result.netAfterChargesRate.HasValue;
@@ -131,7 +131,7 @@ namespace Easymakemoney.Models
         public bool HasNetRate => result.netRate.HasValue;
 
         public string NetRateText => result.netRate.HasValue
-            ? $"{result.netRate.Value.ToString("0.#", CultureInfo.CurrentCulture)} % des ventes"
+            ? $"{Utilities.FigureTexts.Percent(result.netRate.Value)} des ventes"
             : string.Empty;
 
         public string UnknownCostTitle => cogs.unknownCostItems > 1

@@ -60,7 +60,7 @@ public class RentalStatisticsTests : IDisposable
         Assert.Contains("1 annulée(s)", rows[0].DetailText);
         Assert.Contains("6 j", rows[0].DetailText);
         Assert.Equal(-1, rows[1].Tone);
-        Assert.Equal("12,5 %", rows[1].OccupancyText);
+        Assert.Equal("12,5\u00A0%", rows[1].OccupancyText);
         Assert.Contains("(2 en stock)", rows[1].TimeText);
     }
 
@@ -72,9 +72,9 @@ public class RentalStatisticsTests : IDisposable
         Assert.Equal("1", points[0].Key);
         Assert.Equal("lun.", points[0].ShortLabel);
         Assert.Equal(90, points[1].Value);
-        Assert.Contains("90 % d'occupation", points[1].Label);
-        Assert.Equal("Jours pleins (≥ 80 %) : samedi (90 %)", data.HighDaysText);
-        Assert.Equal("Jours creux (< 15 %) : lundi, dimanche", data.LowDaysText);
+        Assert.Contains("90\u00A0% d'occupation", points[1].Label);
+        Assert.Equal("Jours pleins (≥ 80\u00A0%) : samedi (90\u00A0%)", data.HighDaysText);
+        Assert.Equal("Jours creux (< 15\u00A0%) : lundi, dimanche", data.LowDaysText);
     }
 
     [Fact]

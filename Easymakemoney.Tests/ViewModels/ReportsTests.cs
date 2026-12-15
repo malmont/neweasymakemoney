@@ -104,7 +104,7 @@ public class ReportsTests
         await vm.LoadAsync();
 
         Assert.Equal(("period", (int?)8, true), service.Requests.Single());
-        Assert.Contains("1 unité", dialog.ConfirmCalls.Single().Message);
+        Assert.Contains("1 crédit IA", dialog.ConfirmCalls.Single().Message);
         Assert.Equal(2, delays.Count);
         Assert.Equal(new[] { "rapport-bilan-de-la-periode-automne-2026-2.pdf" }, opened);
         Assert.Null(vm.PendingRequest);

@@ -368,9 +368,9 @@ namespace Easymakemoney.Models
         /// <summary>45000 → 4,5 (en %).</summary>
         public static decimal PpmToPercent(long ppm) => ppm / 10000m;
 
-        /// <summary>45000 → « 4,5 % », avec les séparateurs de la culture.</summary>
+        /// <summary>45000 → « 4,5 % », au format français (FigureTexts.Percent, lot LISIBILITÉ-D).</summary>
         public static string PercentText(long ppm, CultureInfo? culture = null) =>
-            $"{PpmToPercent(ppm).ToString("0.####", culture ?? CultureInfo.CurrentCulture)} %";
+            Utilities.FigureTexts.Percent((double)PpmToPercent(ppm), "0.####");
 
         /// <summary>Le nombre seul, pour préremplir un champ : 45000 → « 4,5 ».</summary>
         public static string PercentInput(long ppm, CultureInfo? culture = null) =>

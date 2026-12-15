@@ -337,7 +337,7 @@ namespace Easymakemoney.ViewModels.Lists
 
             // Une relecture consomme une unité IA du site : le gérant la confirme, comme sur le web.
             if (!await _dialogService.ConfirmAsync("Relire le document",
-                    "Relancer la lecture par l'IA ? Cela consomme une unité IA du mois.", "Relire", "Annuler"))
+                    "Relancer la lecture par l'IA ? Cela consomme un crédit IA du mois.", "Relire", "Annuler"))
                 return;
 
             try

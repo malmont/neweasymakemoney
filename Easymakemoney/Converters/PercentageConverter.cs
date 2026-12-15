@@ -12,8 +12,8 @@ namespace Easymakemoney.Converters
 
             if (value is double doubleValue)
             {
-                // Arrondir à 4 chiffres après la virgule et ajouter le symbole de pourcentage
-                return $"{Math.Round(doubleValue, 4)}%";
+                // Lot LISIBILITÉ-D : format français « 44,4 % » (virgule, espace insécable), jamais « 44.4% ».
+                return Utilities.FigureTexts.Percent(doubleValue, "0.#");
             }
 
             return value.ToString();

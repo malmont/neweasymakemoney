@@ -220,9 +220,9 @@ namespace Easymakemoney.ViewModels.Lists
 
         public string EstimatesText => PrevRules.EstimatesText;
 
-        public string ProposeButtonText => $"Me proposer 3 scénarios ({PrevProposalRules.Cost} unités d'IA)";
+        public string ProposeButtonText => $"Me proposer 3 scénarios ({Utilities.FigureTexts.AiCredits(PrevProposalRules.Cost)})";
 
-        public string IntroText => "Choisissez les périodes du plan et la méthode des ventes. Le serveur part de vos ventes, de votre stock et de vos frais, et calcule trois scénarios : fort, moyen et prudent. Vous choisissez, puis vous validez.";
+        public string IntroText => "Choisissez les périodes du plan et la méthode des ventes. L'application part de vos ventes, de votre stock et de vos frais, et calcule trois scénarios : fort, moyen et prudent. Vous choisissez, puis vous validez.";
 
         public ObservableCollection<PrevScenario> Scenarios { get; } = new();
 
@@ -257,7 +257,7 @@ namespace Easymakemoney.ViewModels.Lists
         [NotifyPropertyChangedFor(nameof(CanPropose))]
         private bool _isUncertain;
 
-        public string UncertainText => "La réponse n'est pas arrivée. La demande a peut-être été faite (2 unités d'IA) : relancez seulement si vous le voulez.";
+        public string UncertainText => "La réponse n'est pas arrivée. La demande a peut-être été faite (2 crédits IA) : relancez seulement si vous le voulez.";
 
         // Commentaire de l'IA
         [ObservableProperty]

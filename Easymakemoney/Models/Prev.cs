@@ -189,7 +189,7 @@ namespace Easymakemoney.Models
         /// <summary>Valeur de la barre, plafonnée à 1 ; le vrai pourcentage est écrit à côté.</summary>
         public double Progress => ratio is { } value && value > 0 ? Math.Min(1, value) : 0;
 
-        public string PercentText => ratio is { } value ? $"{Math.Round(value * 100, MidpointRounding.AwayFromZero):0} %" : string.Empty;
+        public string PercentText => ratio is { } value ? Utilities.FigureTexts.Percent(Math.Round(value * 100, MidpointRounding.AwayFromZero), "0") : string.Empty;
     }
 
     public class PrevSales
@@ -342,7 +342,7 @@ namespace Easymakemoney.Models
 
         public static readonly IReadOnlyList<string> Verdicts = new[] { "within_plan", "affordable", "affordable_unprofitable", "not_affordable", "unknown" };
 
-        public const string EstimatesText = "Estimations : calculées par le serveur à partir de vos chiffres et du plan validé.";
+        public const string EstimatesText = "Estimations : calculées par l'application à partir de vos chiffres et du plan validé.";
 
         /// <summary>Clés de pastilles connues ; toute autre clé servie est ignorée.</summary>
         public static readonly IReadOnlyList<string> BadgeKeys = new[] { "sales", "profitability", "purchases", "trip", "advertising", "other", "shipping" };
@@ -355,7 +355,7 @@ namespace Easymakemoney.Models
         public const string CounterResultAfterFixed = "Résultat après frais fixes";
         public const string CounterPurchases = "Investi en stock pendant la période";
         public const string CounterNotes = "Notes de frais";
-        public const string CounterShipping = "Frais de port";
+        public const string CounterShipping = "Port payé aux fournisseurs";
 
         /// <summary>
         /// Compteur du tableau de bord qui porte la pastille d'une clé ; null quand la clé n'a pas de compteur (voyage, publicité :
@@ -558,7 +558,7 @@ namespace Easymakemoney.Models
             "PERIOD_HAS_OWN_PLAN" => "Cette période garde son propre plan.",
             "NO_LAST_YEAR" => "Pas de chiffres l'an dernier pour comparer.",
             "LAST_YEAR_TOO_SMALL" => "Les ventes de l'an dernier sont trop faibles pour une comparaison utile.",
-            _ => "Remarque du serveur sur ce calcul.",
+            _ => "Remarque de l'application sur ce calcul.",
         };
 
         /// <summary>« 01/12 au 31/12 » à partir de dates AAAA-MM-JJ ; une date illisible est écrite telle quelle.</summary>
@@ -627,7 +627,7 @@ namespace Easymakemoney.Models
             "NO_PLAN" => "Aucun plan suivi pour cette date : la question se pose sur les budgets d'un plan en cours.",
             "PLAN_OUTDATED" => "Le plan a changé entre-temps : l'écran a été relu, reposez la question.",
             "AI_NOT_INCLUDED" => "L'IA n'est pas comprise dans votre formule.",
-            "AI_CREDITS_EXHAUSTED" => "Vos unités d'IA du mois sont épuisées.",
+            "AI_CREDITS_EXHAUSTED" => "Vos crédits IA du mois sont épuisés.",
             "AI_DAILY_LIMIT" => "Limite du jour atteinte pour l'IA : réessayez demain.",
             "TOO_MANY_REQUESTS" => "Trop de demandes en peu de temps : réessayez dans un instant.",
             _ => null,

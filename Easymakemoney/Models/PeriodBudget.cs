@@ -33,7 +33,7 @@ namespace Easymakemoney.Models
         public bool ShowTotalHint => !TotalComparable && (total?.HasPlanned ?? false);
 
         public bool HasGlobalBudget => globalBudget is > 0;
-        public string GlobalBudgetText => $"Budget global de la période : {SiteCurrency.FormatCents(globalBudget ?? 0, null, currency)}";
+        public string GlobalBudgetText => $"{Utilities.FigureTexts.PeriodBudget} : {SiteCurrency.FormatCents(globalBudget ?? 0, null, currency)}";
     }
 
     public class PeriodBudgetPeriod
@@ -67,7 +67,7 @@ namespace Easymakemoney.Models
 
         public string RemainingText => !HasPlanned
             ? string.Empty
-            : remaining >= 0 ? $"Reste {Money(remaining)}" : $"Dépassé de {Money(-remaining)}";
+            : remaining >= 0 ? $"Reste {Money(remaining)}" : Utilities.FigureTexts.OverPlan(Money(-remaining));
 
         public string StatusText => status switch
         {

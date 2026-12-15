@@ -129,7 +129,7 @@ public class StatsSectionsTests : IDisposable
         Assert.Equal(new[] { "Carte", "Espèces", "Autre" }, view.Rows.Select(r => r.Title));
         Assert.Equal(Money(97878), view.Rows[1].ValueText);
         Assert.Contains("remboursés", view.Rows[1].Detail);
-        Assert.Contains("55,4 %", view.Rows[1].Detail);
+        Assert.Contains("55,4\u00A0%", view.Rows[1].Detail);
         Assert.Equal("−" + Money(4534), view.Rows[2].ValueText.Replace("-", "−"));
         Assert.DoesNotContain("encaissés", view.Rows[2].Detail); // « Autre » : ni encaissé ni remboursé connus
 
@@ -182,14 +182,14 @@ public class StatsSectionsTests : IDisposable
         Assert.Equal(Money(69200), cards[0].ValueText);
 
         Assert.Equal(new[] { "Hébergement", "Fournitures" }, view.Rows.Select(r => r.Title));
-        Assert.Equal("72,2 % des notes", view.Rows[0].Detail);
+        Assert.Equal("72,2\u00A0% des notes", view.Rows[0].Detail);
         Assert.False(view.HasExtra); // frais fixes à 0 : rien à montrer
 
         data.sections!.expenses!.fixedCosts!.value = 37200;
         view = StatsSectionView.Expenses(data.sections.expenses, data.currency, data.HasPrevious)!;
         var fixedCosts = Assert.Single(view.ExtraRows);
         Assert.Equal("Frais fixes", fixedCosts.Title);
-        Assert.Equal("Part de 31 jours, hors du total des frais", fixedCosts.Detail);
+        Assert.Equal("Part de 31 jours, hors des frais variables", fixedCosts.Detail);
         Assert.Equal(Money(69200), cards[0].ValueText); // le total ne bouge pas
     }
 
@@ -220,8 +220,11 @@ public class StatsSectionsTests : IDisposable
         var cards = view.CardRows.SelectMany(r => new[] { r.Left, r.Right }).Where(c => c != null).Select(c => c!).ToList();
         Assert.Equal(new[] { "unitsOut", "unitsIn", "receptions", "returns", "adjustments" }, cards.Select(c => c.Key));
         Assert.Equal("51", cards[0].ValueText);
-        Assert.Equal(new[] { "Valeur de vente aujourd'hui", "Valeur au coût aujourd'hui", "Articles en stock bas" }, view.Rows.Select(r => r.Title));
-        Assert.Equal(Money(9983860), view.Rows[0].ValueText);
+        // Lot LISIBILITÉ-D : le stock au prix d'achat en gros, « Si tout est vendu » en petit ; le stock bas reste une ligne.
+        Assert.Equal(new[] { "Articles en stock bas" }, view.Rows.Select(r => r.Title));
+        Assert.True(view.HasStockCost);
+        Assert.Equal(Money(2305605), view.StockCostText);
+        Assert.Equal($"Si tout est vendu : {Money(9983860)} de ventes", view.StockIfSoldText);
         Assert.Contains("11/11/2026", view.CaveatsText);
     }
 
@@ -235,8 +238,8 @@ public class StatsSectionsTests : IDisposable
         Assert.Equal(new[] { "shippingBilled", "shippingOrders", "shippingAverage" }, cards.Select(c => c.Key));
         Assert.Equal(Money(450), cards[2].ValueText);
         Assert.Equal("Livraison standard", view.Rows[0].Title);
-        Assert.Equal("8 ventes · 100 % du port", view.Rows[0].Detail);
-        Assert.Equal("1 vente · 0 % du port", view.Rows[1].Detail);
+        Assert.Equal("8 ventes · 100\u00A0% du port", view.Rows[0].Detail);
+        Assert.Equal("1 vente · 0\u00A0% du port", view.Rows[1].Detail);
         Assert.Contains("pas le coût des étiquettes", view.CaveatsText);
     }
 
@@ -248,9 +251,9 @@ public class StatsSectionsTests : IDisposable
 
         Assert.Equal(Money(22041), Assert.Single(view.CardRows).Left.ValueText);
         Assert.Equal(new[] { "TVQ", "TPS", "Taxe" }, view.Rows.Select(r => r.Title));
-        Assert.Equal("taux 9,975 % · 54,2 % des taxes", view.Rows[0].Detail);
-        Assert.Equal($"taux 5 % · base {Money(119720)} · 27,2 % des taxes", view.Rows[1].Detail);
-        Assert.Equal("18,7 % des taxes", view.Rows[2].Detail);
+        Assert.Equal("taux 9,975\u00A0% · 54,2\u00A0% des taxes", view.Rows[0].Detail);
+        Assert.Equal($"taux 5\u00A0% · base {Money(119720)} · 27,2\u00A0% des taxes", view.Rows[1].Detail);
+        Assert.Equal("18,7\u00A0% des taxes", view.Rows[2].Detail);
         Assert.Contains("n'en est pas une", view.CaveatsText);
     }
 

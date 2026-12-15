@@ -144,7 +144,7 @@ namespace Easymakemoney.ViewModels.Lists
                 if (ServerPriceText != null)
                     return ServerPriceText;
                 // Le prix de vente d'un article créé est calculé par le serveur (aperçu APERÇU-FACT), jamais par l'appli.
-                return IsExisting ? "Prix de vente : inchangé" : "Prix de vente : calculé par le serveur";
+                return IsExisting ? "Prix de vente : inchangé" : "Prix de vente : calculé par l'application";
             }
         }
 

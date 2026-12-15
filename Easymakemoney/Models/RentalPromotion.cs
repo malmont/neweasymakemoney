@@ -58,7 +58,7 @@ namespace Easymakemoney.Models
         public bool CanApply => counts.ok > 0 && counts.overlap == 0 && counts.notRentable == 0;
 
         public string PeriodText =>
-            $"−{percent} % du {TreasuryDates.Short(startDate)} au {TreasuryDates.Short(endDate)} ({days} jours), {RentalWeekdays.Text(weekdays)}.";
+            $"−{Utilities.FigureTexts.Percent(percent, "0.##")} du {TreasuryDates.Short(startDate)} au {TreasuryDates.Short(endDate)} ({days} jours), {RentalWeekdays.Text(weekdays)}.";
 
         public bool HasBigDiscount => warnings.Contains("BIG_DISCOUNT");
 
@@ -137,7 +137,7 @@ namespace Easymakemoney.Models
         public string? status { get; set; }
         public string? endedAt { get; set; }
 
-        public string Title => $"{name} · −{percent} %";
+        public string Title => $"{name} · −{Utilities.FigureTexts.Percent(percent, "0.##")}";
         public string DatesText => $"Du {TreasuryDates.Short(startDate)} au {TreasuryDates.Short(endDate)}, {RentalWeekdays.Text(weekdays)}";
         /// <summary>Terminée par le gérant : une promotion en cours reste valable jusqu'à la fin de la journée du magasin.</summary>
         public bool IsEnding => endedAt != null && status == "active";

@@ -48,7 +48,7 @@ public class LisibiliteCTests : IDisposable
         Assert.Equal("Achats de stock de la période", FigureTexts.PeriodPurchases);
         Assert.Equal("Achats de stock de cette commande", FigureTexts.OrderPurchases);
         Assert.Equal("Autres postes (non prévus)", FigureTexts.OtherPosts);
-        Assert.Equal("Régler un budget général", FigureTexts.SetGeneralBudget);
+        Assert.Equal("Régler le budget de la période", FigureTexts.SetGeneralBudget);
         Assert.Equal("Au-delà du plan de 376,81 €", FigureTexts.OverPlan("376,81 €"));
         Assert.Equal("Si tout ce stock est vendu : 5 400 € de ventes, dont 2 400 € de marge", FigureTexts.StockIfSold("5 400 €", "2 400 €"));
         Assert.Equal("Jour 3 du plan sur 78", FigureTexts.PlanDay(3, 78));
@@ -366,7 +366,7 @@ public class LisibiliteCTests : IDisposable
         Assert.Equal("Résultat après frais fixes", result.HeadlineTitle);
         Assert.Equal("resultat-apres-frais-fixes", result.HeadlineTerm);
         Assert.Equal("180,74 €", Plain(result.HeadlineText));
-        Assert.Equal("2,5 % des ventes", result.HeadlineRateText);
+        Assert.Equal("2,5\u00A0% des ventes", result.HeadlineRateText);
         Assert.False(result.IsHeadlineLoss);
         Assert.Equal("Résultat avant frais fixes", result.NetStepTitle);
     }

@@ -446,7 +446,7 @@ public sealed class DashBoardCollectionViewModelTests : IDisposable
         await vm.SelectCollectionAsync(Period());
 
         Assert.False(vm.IsBudgetShown);
-        Assert.Equal("Régler un budget général", vm.BudgetButtonText);
+        Assert.Equal("Régler le budget de la période", vm.BudgetButtonText);
     }
 
     [Fact]

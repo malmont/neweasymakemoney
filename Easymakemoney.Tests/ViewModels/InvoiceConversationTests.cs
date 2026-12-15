@@ -560,7 +560,7 @@ public class InvoiceConversationTests
 
     [Theory]
     [InlineData("AI_DAILY_LIMIT", 429, "La limite de réponses")]
-    [InlineData("AI_CREDITS_EXHAUSTED", 402, "Plus d'unités IA")]
+    [InlineData("AI_CREDITS_EXHAUSTED", 402, "Plus de crédits IA")]
     [InlineData("AI_NOT_INCLUDED", 403, "La phrase libre n'est pas comprise")]
     [InlineData("AI_UNAVAILABLE", 503, "L'IA est indisponible")]
     public async Task SendMessage_AiRefusal_ShownUnderTheBox(string code, int status, string start)

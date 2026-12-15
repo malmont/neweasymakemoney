@@ -52,13 +52,13 @@ public class DaySummaryTests : IDisposable
         var day = Parse();
 
         Assert.EndsWith("3 commandes", day.SalesText);
-        Assert.Equal("+12,5 % par rapport à un jeudi habituel à 15 h 02", day.SalesTrendText);
+        Assert.Equal("+12,5\u00A0% par rapport à un jeudi habituel à 15 h 02", day.SalesTrendText);
         Assert.True(day.IsSalesUp);
         Assert.Equal("2 commandes à expédier", day.ToShipText);
         Assert.Equal("3 demandes en attente, dont 1 en retard", day.SupportText);
         Assert.True(day.IsSupportLate);
         Assert.StartsWith("Solde :", day.CashText);
-        Assert.StartsWith("Point bas sur 14 jours :", day.CashLowText);
+        Assert.StartsWith("Solde le plus bas prévu (14 prochains jours) :", day.CashLowText);
         Assert.True(day.IsCashWarning);
         Assert.Equal("4 articles en stock bas", day.StockText);
         Assert.Equal("tresorerie", day.Screen("cash"));
@@ -88,7 +88,7 @@ public class DaySummaryTests : IDisposable
     {
         var day = new DaySummary { date = "2026-11-12", sales = new DaySales { vsSameWeekdayAverage = new DayTrend { percent = -8 } } };
 
-        Assert.Equal("−8 % par rapport à un jeudi habituel", day.SalesTrendText);
+        Assert.Equal("−8\u00A0% par rapport à un jeudi habituel", day.SalesTrendText);
         Assert.True(day.IsSalesDown);
     }
 

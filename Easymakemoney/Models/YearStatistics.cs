@@ -51,13 +51,20 @@ namespace Easymakemoney.Models
         };
 
         // Point mort et écart
-        public string TauxMarqueText => profitability?.tauxMarque is { } rate ? rate.ToString("0.#", CultureInfo.CurrentCulture) + " %" : "—";
+        public string TauxMarqueText => profitability?.tauxMarque is { } rate ? Utilities.FigureTexts.Percent(rate) : "—";
 
         public string BreakEvenText => profitability?.breakEven?.sales is { } sales
             ? (profitability.breakEven.reached == true
-                ? $"Point mort : {Money(sales)} de ventes sur l'exercice. Atteint."
-                : $"Point mort : {Money(sales)} de ventes sur l'exercice. Pas encore atteint.")
-            : "Point mort : impossible à calculer sans marge positive.";
+                ? $"{Utilities.FigureTexts.BreakEven} : {Money(sales)} sur l'exercice. Atteint."
+                : $"{Utilities.FigureTexts.BreakEven} : {Money(sales)} sur l'exercice. Pas encore atteint.")
+            : $"{Utilities.FigureTexts.BreakEven} : impossible à calculer sans marge positive.";
+
+        /// <summary>Lot LISIBILITÉ-D : le taux de marque dit en argent, « Sur 100,00 $ vendus, il vous reste 44,40 $ » ; null sans taux.</summary>
+        public string? KeptPer100Text => profitability?.tauxMarque is { } rate
+            ? Utilities.FigureTexts.KeptPer100(Money(10000), Money((long)Math.Round(rate * 100, MidpointRounding.AwayFromZero)))
+            : null;
+
+        public bool HasKeptPer100 => KeptPer100Text != null;
 
         public bool HasGap => profitability?.gap?.margin is > 0;
 
@@ -86,10 +93,10 @@ namespace Easymakemoney.Models
                 return new List<YearRow>();
             var rows = new List<YearRow>
             {
-                new("Ventes", "ventes", Money(source.sales)),
+                new(Utilities.FigureTexts.Sales, "ventes", Money(source.sales)),
                 new("Marge", "marge", Money(source.grossMargin)),
                 new("Locations et abonnements", "autres-revenus", Plus(source.otherRevenue?.total)),
-                new("Frais variables", "frais-variables", Minus(source.variableCosts?.total)),
+                new(Utilities.FigureTexts.VariableCosts, "frais-variables", Minus(source.variableCosts?.total)),
                 new("Frais fixes", "frais-fixes", Minus(source.fixedCosts)),
                 new("Résultat de l'entreprise", "resultat-entreprise", Money(source.result), IsTotal: true),
             };
@@ -103,7 +110,7 @@ namespace Easymakemoney.Models
                 var costs = (IsFinished ? finished?.bilan ?? totals : totals)?.variableCosts;
                 if (costs == null)
                     return string.Empty;
-                return $"dont port {Money(costs.shipping)}, publicité {Money(costs.advertising)}, notes de frais {Money(costs.notes)}, voyages {Money(costs.trip)}";
+                return $"dont port payé aux fournisseurs {Money(costs.shipping)}, publicité {Money(costs.advertising)}, notes de frais {Money(costs.notes)}, voyages {Money(costs.trip)}";
             }
         }
 
@@ -182,7 +189,7 @@ namespace Easymakemoney.Models
                     return string.Empty;
                 var lines = new List<string>();
                 if (h.priceRequiredPercent is { } percent)
-                    lines.Add($"• des prix {percent.ToString("0.#", CultureInfo.CurrentCulture)} % plus hauts, à quantités égales ;");
+                    lines.Add($"• des prix {Utilities.FigureTexts.Percent(percent)} plus hauts, à quantités égales ;");
                 if (h.fixedCostsCutRequired is { } cut)
                     lines.Add($"• ou {Money(cut)} de frais fixes en moins ;");
                 if (h.salesRequired is { } sales)
@@ -388,7 +395,7 @@ namespace Easymakemoney.Models
             ResultText = SiteCurrency.FormatCents(result, null, currency);
             IsLoss = result < 0;
             var notes = new List<string>();
-            notes.Add(period.netAfterFixed.HasValue ? "après frais fixes, locations et abonnements" : "frais fixes non calculés à la fermeture");
+            notes.Add(period.netAfterFixed.HasValue ? "après frais fixes, locations et abonnements" : "frais fixes non calculés à la clôture");
             if (period.partial && period.overlapDays is { } overlap && period.days is { } days)
                 notes.Add($"à cheval : {overlap} j sur {days} dans l'exercice");
             if (period.frozen)
@@ -420,7 +427,7 @@ namespace Easymakemoney.Models
                     : $"+ {SiteCurrency.FormatCents(effect, null, currency)} sur l'exercice")
                 : string.Empty;
             RequiredText = Key == "price" && lever.requiredPercent is { } required
-                ? $"Hausse qui comblerait l'écart : {required.ToString("0.#", CultureInfo.CurrentCulture)} %"
+                ? $"Hausse qui comblerait l'écart : {Utilities.FigureTexts.Percent(required)}"
                 : string.Empty;
         }
 

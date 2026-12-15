@@ -60,16 +60,16 @@ public class UnifiedStatisticsTests : IDisposable
 
         var revenue = cards[0];
         Assert.Contains("1", revenue.ValueText);
-        Assert.Equal("+17,1 % vs précédent", revenue.PreviousText);
-        Assert.Equal("−9,9 % vs an dernier", revenue.LastYearText);
+        Assert.Equal("+17,1\u00A0% vs précédent", revenue.PreviousText);
+        Assert.Equal("−9,9\u00A0% vs an dernier", revenue.LastYearText);
         Assert.Equal(1, revenue.PreviousTone);
         Assert.Equal(-1, revenue.LastYearTone);
         Assert.Equal(new double[] { 0, 1200, 0, 5000 }, revenue.Spark);
 
         var rate = cards[2];
-        Assert.Equal("43,9 %", rate.ValueText);
-        Assert.Equal("−1,5 pt vs précédent", rate.PreviousText);
-        Assert.Equal("0 pt vs an dernier", rate.LastYearText);
+        Assert.Equal("43,9\u00A0%", rate.ValueText);
+        Assert.Equal("−1,5\u00A0pt vs précédent", rate.PreviousText);
+        Assert.Equal("0\u00A0pt vs an dernier", rate.LastYearText);
         Assert.Equal(0, rate.LastYearTone);
 
         var returns = cards[5];
@@ -100,7 +100,7 @@ public class UnifiedStatisticsTests : IDisposable
         data.previous = null;
 
         Assert.Empty(data.Cards()[0].PreviousText);
-        Assert.Equal("−9,9 % vs an dernier", data.Cards()[0].LastYearText);
+        Assert.Equal("−9,9\u00A0% vs an dernier", data.Cards()[0].LastYearText);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class UnifiedStatisticsTests : IDisposable
     {
         var row = Assert.Single(Read().OtherRevenueRows());
         Assert.Equal("Locations", row.Title);
-        Assert.Equal("+219 % vs précédent", row.ChangeText);
+        Assert.Equal("+219\u00A0% vs précédent", row.ChangeText);
     }
 
     [Fact]

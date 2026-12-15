@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:components="clr-namespace:Easymakemoney.Components"
              xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:utilities="clr-namespace:Easymakemoney.Utilities"
              xmlns:Statistique="clr-namespace:Easymakemoney.ViewModels.Statistiques"
              x:DataType="Statistique:YearStatisticsViewModel"
              x:Class="Easymakemoney.Views.Statistiques.YearStatisticsPage"
@@ -76,9 +77,11 @@
                         <Label Text="{Binding Data.ProjectionText}" IsVisible="{Binding Data.HasProjection}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
                         <components:UiTerm Term="projection" Text="Comment c'est estimé" FontSize="12" IsVisible="{Binding Data.HasProjection}" />
                         <Label Text="{Binding Data.ProjectionMethodText}" IsVisible="{Binding Data.HasProjection}" Style="{StaticResource UiBody}" FontSize="12" />
+                        <!-- Lot LISIBILITÉ-D : le taux de marque dit en argent en gros ; le taux lui-même en petit, avec sa définition -->
+                        <Label Text="{Binding Data.KeptPer100Text}" IsVisible="{Binding Data.HasKeptPer100}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
                         <Grid ColumnDefinitions="*,Auto">
-                            <components:UiTerm Term="taux-de-marque" Text="Taux de marque" FontSize="13" />
-                            <Label Grid.Column="1" Text="{Binding Data.TauxMarqueText}" FontFamily="InterSemiBold" FontSize="13" TextColor="{StaticResource UiTextPrimary}" />
+                            <components:UiTerm Term="taux-de-marque" Text="Taux de marque" FontSize="12" />
+                            <Label Grid.Column="1" Text="{Binding Data.TauxMarqueText}" Style="{StaticResource UiBody}" FontSize="12" />
                         </Grid>
                         <Label Text="{Binding Data.BreakEvenText}" Style="{StaticResource UiBody}" FontSize="13" />
                         <Label Text="{Binding Data.GapText}" IsVisible="{Binding Data.HasGapText}" FontFamily="InterSemiBold" FontSize="14" TextColor="#047857">
@@ -135,7 +138,7 @@
 
                 <!-- Leviers (exercice en cours) -->
                 <VerticalStackLayout Spacing="10" IsVisible="{Binding HasLevers}">
-                    <components:UiTerm Term="leviers" Text="Ce qui peut changer le résultat" FontSize="17" FontFamily="InterBold" />
+                    <components:UiTerm Term="leviers" Text="{x:Static utilities:FigureTexts.Levers}" FontSize="17" FontFamily="InterBold" />
                     <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Levers}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:YearLeverRow">

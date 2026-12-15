@@ -46,7 +46,7 @@ public class ManagementReadinessTests
         Assert.Equal(33, summary.Percent);
         Assert.False(summary.IsReady);
         Assert.StartsWith("2 étapes à faire", summary.HeadlineText);
-        Assert.Equal("2 sur 6 · 33 %", summary.ProgressText);
+        Assert.Equal("2 sur 6 · 33\u00A0%", summary.ProgressText);
     }
 
     [Fact]

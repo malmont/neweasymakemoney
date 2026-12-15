@@ -50,7 +50,7 @@ namespace Easymakemoney.UseCases
 
             if (response == null)
             {
-                return LoginResult.Failure("Réponse du serveur invalide.");
+                return LoginResult.Failure("Réponse de l'application invalide.");
             }
 
             // Cas normal administrateur : double facteur exigé
@@ -85,7 +85,7 @@ namespace Easymakemoney.UseCases
 
             if (response == null)
             {
-                return LoginResult.Failure("Réponse du serveur invalide.");
+                return LoginResult.Failure("Réponse de l'application invalide.");
             }
 
             return await ProcessSuccessfulTokensAsync(response.Token, response.RefreshToken, email.Trim());
@@ -96,7 +96,7 @@ namespace Easymakemoney.UseCases
             // Règle M6 : si l'un des jetons est vide, réponse incomplète
             if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(refreshToken))
             {
-                return LoginResult.Failure("Réponse du serveur incomplète.");
+                return LoginResult.Failure("Réponse de l'application incomplète.");
             }
 
             var tenant = await _tenantStore.GetTenantAsync();

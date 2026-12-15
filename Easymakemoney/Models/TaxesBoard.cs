@@ -445,9 +445,9 @@ namespace Easymakemoney.Models
         public const string MissingRegion = "Aucun taux pour la région.";
 
         // Le web met ici un lien vers son écran des taux ; le téléphone n'a pas cet écran : il dit où le faire.
-        public const string ProfileOnWeb = "Cela se fait dans la gestion web, écran des taux.";
-        public const string ReducedOnWeb = "La case se coche dans le profil fiscal, écran des taux de la gestion web.";
-        public const string SetFrequencyOnWeb = "Elle se règle dans la gestion web, écran des taux.";
+        public const string ProfileOnWeb = "Cela se fait dans la gestion web, écran « Taux d'impôts et de charges ».";
+        public const string ReducedOnWeb = "La case se coche dans le profil fiscal, écran « Taux d'impôts et de charges » de la gestion web.";
+        public const string SetFrequencyOnWeb = "Elle se règle dans la gestion web, écran « Taux d'impôts et de charges ».";
 
         public const string OfflineText = "Hors connexion : les impôts et taxes ne sont pas disponibles.";
 
@@ -465,12 +465,12 @@ namespace Easymakemoney.Models
             ["SAME_COMPANY_GROUP"] = "Non estimé : l'impôt d'une même entreprise se calculera une fois, au siège.",
             ["FISCAL_RATES_UNAVAILABLE"] = "Non estimé : aucun taux d'impôt sur les bénéfices pour le pays ou la région.",
             ["PAYROLL_CHARGES_UNAVAILABLE"] = "Non estimé : les charges patronales ne peuvent pas être estimées.",
-            [ProfileRequired] = "Confirmez d'abord le profil fiscal du site (pays, région, forme juridique) dans l'écran des taux.",
+            [ProfileRequired] = "Confirmez d'abord le profil fiscal du site (pays, région, forme juridique) dans l'écran « Taux d'impôts et de charges ».",
         };
 
         private static readonly IReadOnlyDictionary<string, string> PayrollReasons = new Dictionary<string, string>
         {
-            [ProfileRequired] = "Confirmez d'abord le profil fiscal du site dans l'écran des taux.",
+            [ProfileRequired] = "Confirmez d'abord le profil fiscal du site dans l'écran « Taux d'impôts et de charges ».",
             ["FISCAL_RATES_UNAVAILABLE"] = "Aucun taux de charges pour le pays ou la région de l'entreprise.",
             ["CURRENCY_MISMATCH"] = "Les taux de charges sont dans une autre devise que le site.",
             ["UNAVAILABLE"] = "Charges patronales non estimables pour le moment.",
