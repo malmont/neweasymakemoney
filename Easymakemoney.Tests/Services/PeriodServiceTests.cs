@@ -51,5 +51,18 @@ public class PeriodServiceTests
         Assert.NotNull(prop);
         Assert.Equal(150000L, prop.GetValue(bodyObj));
     }
+
+    [Fact]
+    public async Task UpdateBudgetAsync_Zero_SendsBudgetZero_BackToThePlanBudget()
+    {
+        var fakeHttp = new FakeHttpService();
+        var service = new PeriodService(fakeHttp);
+
+        await service.UpdateBudgetAsync(12, 0L);
+
+        var (url, bodyObj) = Assert.Single(fakeHttp.PostedAuthData);
+        Assert.Equal("periodes/12", url);
+        Assert.Equal("{\"budget\":0}", Newtonsoft.Json.JsonConvert.SerializeObject(bodyObj));
+    }
 }
 

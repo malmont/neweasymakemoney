@@ -19,6 +19,31 @@ public static class FigureTexts
     public const string SetGeneralBudget = "Régler le budget de la période";
     public const string EditBudget = "Modifier le budget";
 
+    // Suite du lot LISIBILITÉ C : d'où vient le budget de la période, mot pour mot avec la gestion web (gestion.json, branche budget-plan-w).
+    public const string PeriodBudgetFromPlan = "Budget de la période (selon votre plan)";
+    public const string PeriodBudgetByYou = "Budget de la période (réglé par vous)";
+    public const string ReplacePlanBudget = "Remplacer le budget du plan";
+    public const string ReplacePlanBudgetHint = "Le budget que vous réglez remplace celui du plan pour cette période.";
+    public const string BackToPlanBudget = "Revenir au budget du plan";
+    public const string BackToPlanBudgetConfirm = "Le budget que vous avez réglé sera retiré : la période suivra le budget de votre plan, s'il y en a un.";
+    public const string NoPlannedBudget = "pas de budget prévu";
+    public const string OffBudget = "hors budget";
+
+    /// <summary>« dépensé 3 000,00 $ ».</summary>
+    public static string BudgetSpent(string amount) => $"dépensé {amount}";
+
+    /// <summary>« reste 120,00 $ ».</summary>
+    public static string BudgetRemaining(string amount) => $"reste {amount}";
+
+    /// <summary>« prévu 2 623,19 $ ».</summary>
+    public static string BudgetPlanned(string amount) => $"prévu {amount}";
+
+    /// <summary>« au-delà du plan de 376,81 $ » (budget du plan et ses postes).</summary>
+    public static string BudgetOverPlan(string amount) => $"au-delà du plan de {amount}";
+
+    /// <summary>« au-delà du budget de 376,81 $ » (budget réglé par vous).</summary>
+    public static string BudgetOver(string amount) => $"au-delà du budget de {amount}";
+
     /// <summary>Repli d'une pastille hors du plan, quand le serveur ne sert ni libellé ni montant.</summary>
     public const string OffPlan = "Hors plan";
 

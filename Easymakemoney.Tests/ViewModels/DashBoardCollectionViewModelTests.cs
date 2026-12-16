@@ -478,4 +478,101 @@ public sealed class DashBoardCollectionViewModelTests : IDisposable
         Assert.True(vm.IsDetailsOpen);
         Assert.Equal("▾ Détails", vm.DetailsToggleText);
     }
+
+    // --- Suite du lot LISIBILITÉ C : budget de la période selon sa source ---
+
+    private static (DashBoardCollectionViewModel ViewModel, FakeDashBoardCollectionService DashService, FakePeriodService PeriodService, FakeDialogService Dialog)
+        CreateWithBudget(string budgetJson, bool isClosed = false)
+    {
+        var (vm, dashService, _, _, periodService, dialog, _) = Create();
+        var dashboard = FakeDashBoardCollectionService.CreateSample();
+        dashboard.budgetGeneral = Newtonsoft.Json.JsonConvert.DeserializeObject<Easymakemoney.Models.DashbordCollection.BudgetGeneral>(budgetJson)!;
+        dashService.ResultToReturn = dashboard;
+        vm.SelectCollectionAsync(Period(id: 8, isClosed: isClosed)).GetAwaiter().GetResult();
+        dashService.RequestedIds.Clear();
+        return (vm, dashService, periodService, dialog);
+    }
+
+    [Fact]
+    public void BudgetSource_Plan_CardWithPosts_ReplaceButtonAndHint_NoBackToPlan()
+    {
+        var (vm, _, _, _) = CreateWithBudget(BudgetSourceTests.PlanOverJson);
+
+        Assert.True(vm.IsSourceBudgetShown);
+        Assert.False(vm.IsLegacyBudgetShown);
+        Assert.False(vm.IsTopBudgetButtonShown);
+        Assert.True(vm.IsSourceBudgetButtonShown);
+        Assert.Equal("Remplacer le budget du plan", vm.BudgetButtonText);
+        Assert.True(vm.IsReplacePlanHintShown);
+        Assert.False(vm.IsBackToPlanShown);
+        Assert.Equal("Budget de la période (selon votre plan)", vm.PeriodBudget.SourceTitle);
+        Assert.Equal(5, vm.PeriodBudget.Posts.Count);
+    }
+
+    [Fact]
+    public void BudgetSource_Manual_EditAndBackToPlanButtons()
+    {
+        var (vm, _, _, _) = CreateWithBudget(BudgetSourceTests.ManualJson);
+
+        Assert.True(vm.IsSourceBudgetShown);
+        Assert.False(vm.IsLegacyBudgetShown);
+        Assert.Equal("Modifier le budget", vm.BudgetButtonText);
+        Assert.True(vm.IsBackToPlanShown);
+        Assert.False(vm.IsReplacePlanHintShown);
+        Assert.Equal("Budget de la période (réglé par vous)", vm.PeriodBudget.SourceTitle);
+    }
+
+    [Fact]
+    public void BudgetSource_None_NoFigures_OnlyTheSetButton()
+    {
+        var (vm, _, _, _) = CreateWithBudget(BudgetSourceTests.NoneJson);
+
+        Assert.False(vm.IsBudgetShown);
+        Assert.False(vm.IsSourceBudgetShown);
+        Assert.False(vm.IsLegacyBudgetShown);
+        Assert.True(vm.IsTopBudgetButtonShown);
+        Assert.Equal("Régler le budget de la période", vm.BudgetButtonText);
+        Assert.False(vm.IsBackToPlanShown);
+    }
+
+    [Fact]
+    public void BudgetSource_Absent_DisplayOfBefore()
+    {
+        var (vm, _, _, _) = CreateWithBudget(BudgetSourceTests.OlderServerJson);
+
+        Assert.True(vm.IsLegacyBudgetShown);
+        Assert.False(vm.IsSourceBudgetShown);
+        Assert.True(vm.IsTopBudgetButtonShown);
+        Assert.Equal("Modifier le budget", vm.BudgetButtonText);
+        Assert.False(vm.IsBackToPlanShown);
+    }
+
+    [Fact]
+    public void BudgetSource_ClosedPeriod_NoButtons()
+    {
+        var (vm, _, _, _) = CreateWithBudget(BudgetSourceTests.ManualJson, isClosed: true);
+
+        Assert.True(vm.IsSourceBudgetShown);
+        Assert.False(vm.IsSourceBudgetButtonShown);
+        Assert.False(vm.IsBackToPlanShown);
+    }
+
+    [Fact]
+    public async Task BackToPlanBudget_AfterConfirmation_SendsBudgetZero_AndReloads()
+    {
+        var (vm, dashService, periodService, dialog) = CreateWithBudget(BudgetSourceTests.ManualJson);
+
+        dialog.ConfirmResult = false;
+        await vm.BackToPlanBudgetCommand.ExecuteAsync(null);
+        Assert.Empty(periodService.UpdateBudgetCalls);
+        Assert.Empty(dashService.RequestedIds);
+
+        dialog.ConfirmResult = true;
+        await vm.BackToPlanBudgetCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, dialog.ConfirmCalls.Count);
+        Assert.Equal("Revenir au budget du plan", dialog.ConfirmCalls[0].Title);
+        Assert.Equal((8, 0L), Assert.Single(periodService.UpdateBudgetCalls));
+        Assert.Equal(new[] { 8 }, dashService.RequestedIds);
+    }
 }

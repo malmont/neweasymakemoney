@@ -8,6 +8,7 @@
              xmlns:converters="clr-namespace:Easymakemoney.Converters"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:utilities="clr-namespace:Easymakemoney.Utilities"
+             xmlns:budget="clr-namespace:Easymakemoney.Models.DashbordCollection"
              x:Class="Easymakemoney.Views.Dasboard.DashBoardCollectionPage"
              Style="{StaticResource UiPage}"
              Title="Tableau de bord">
@@ -39,7 +40,7 @@
             <VerticalStackLayout Padding="16" Spacing="12">
                 <VerticalStackLayout IsVisible="{Binding IsClosedVisible}" Spacing="8">
                     <Button Text="{Binding BudgetButtonText}"
-                            IsVisible="{Binding CanEditBudget}"
+                            IsVisible="{Binding IsTopBudgetButtonShown}"
                             BackgroundColor="{DynamicResource ThemePrimaryTint}"
                             TextColor="{DynamicResource ThemePrimary}"
                             FontFamily="InterSemiBold"
@@ -166,9 +167,62 @@
 
                 <Label Text="Tableau de bord principal" Style="{StaticResource UiTitle}"/>
 
-                <!-- Lot LISIBILITÉ C : caché quand aucun budget général n'est réglé (il contredirait le budget du plan) -->
+                <!-- Suite du lot LISIBILITÉ C : le budget selon sa source (plan suivi ou réglé par vous), avec les postes du plan -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding IsSourceBudgetShown}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <components:UiGlyph Data="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="{Binding PeriodBudget.SourceTitle}" Style="{StaticResource UiTitle}" FontSize="16" />
+                                <Label Text="{Binding PeriodBudget.SummaryText}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout Spacing="10" IsVisible="{Binding PeriodBudget.HasPosts}"
+                                             BindableLayout.ItemsSource="{Binding PeriodBudget.Posts}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="budget:BudgetPostLine">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Label Text="{Binding Title}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                                            <Border Grid.Column="1" IsVisible="{Binding IsOffBudget}" Stroke="{StaticResource UiTextMuted}" StrokeThickness="1"
+                                                    StrokeShape="RoundRectangle 10" Padding="8,3" BackgroundColor="Transparent" VerticalOptions="Center">
+                                                <Label Text="{Binding OffBudgetText}" FontFamily="InterSemiBold" FontSize="12" TextColor="{StaticResource UiTextMuted}" />
+                                            </Border>
+                                        </Grid>
+                                        <Label Text="{Binding DetailText}" Style="{StaticResource UiBody}" FontSize="13" />
+                                        <Label Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" FontFamily="InterSemiBold" FontSize="13" TextColor="{Binding StatusColor}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Text="{Binding BudgetButtonText}"
+                                IsVisible="{Binding IsSourceBudgetButtonShown}"
+                                BackgroundColor="{DynamicResource ThemePrimaryTint}"
+                                TextColor="{DynamicResource ThemePrimary}"
+                                FontFamily="InterSemiBold"
+                                FontSize="15"
+                                CornerRadius="12"
+                                MinimumHeightRequest="48"
+                                Command="{Binding EditBudgetCommand}" />
+                        <Label Text="{x:Static utilities:FigureTexts.ReplacePlanBudgetHint}" IsVisible="{Binding IsReplacePlanHintShown}"
+                               Style="{StaticResource UiBody}" FontSize="12" />
+                        <Button Text="{x:Static utilities:FigureTexts.BackToPlanBudget}"
+                                IsVisible="{Binding IsBackToPlanShown}"
+                                BackgroundColor="Transparent"
+                                BorderColor="{StaticResource UiBorder}"
+                                BorderWidth="1"
+                                TextColor="{DynamicResource ThemePrimary}"
+                                FontFamily="InterSemiBold"
+                                FontSize="15"
+                                CornerRadius="12"
+                                MinimumHeightRequest="48"
+                                Command="{Binding BackToPlanBudgetCommand}" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <!-- Lot LISIBILITÉ C : caché quand aucun budget général n'est réglé (il contredirait le budget du plan) ; sans source servie -->
                 <components:BudgetOverviewView
-                    IsVisible="{Binding IsBudgetShown}"
+                    IsVisible="{Binding IsLegacyBudgetShown}"
                     Icon="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"
                     HeaderText="Budget de la période"
                     TotalLabelText="Total"

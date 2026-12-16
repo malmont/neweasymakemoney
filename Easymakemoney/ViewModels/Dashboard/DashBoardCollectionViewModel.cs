@@ -63,8 +63,7 @@ namespace Easymakemoney.ViewModels.Dashboard
             {
                 _dashBoardCollection = value;
                 OnPropertyChanged(nameof(DashBoardCollection));
-                OnPropertyChanged(nameof(IsBudgetShown));
-                OnPropertyChanged(nameof(BudgetButtonText));
+                NotifyBudgetState();
             }
         }
 
@@ -73,8 +72,79 @@ namespace Easymakemoney.ViewModels.Dashboard
         /// <summary>Faux quand le serveur dit qu'aucun budget général n'est réglé ; vrai sans ces champs (affichage d'avant).</summary>
         public bool IsBudgetShown => DashBoardCollection?.IsBudgetShown != false;
 
-        /// <summary>« Régler un budget général » quand aucun n'est réglé, sinon « Modifier le budget ».</summary>
-        public string BudgetButtonText => IsBudgetShown ? FigureTexts.EditBudget : FigureTexts.SetGeneralBudget;
+        /// <summary>
+        /// Selon la source : « Remplacer le budget du plan » (plan), « Modifier le budget » (réglé par vous), « Régler le budget de
+        /// la période » (aucun) ; sans source (serveur d'avant), comme avant.
+        /// </summary>
+        public string BudgetButtonText => PeriodBudget?.Source switch
+        {
+            Easymakemoney.Models.DashbordCollection.BudgetSources.Plan => FigureTexts.ReplacePlanBudget,
+            Easymakemoney.Models.DashbordCollection.BudgetSources.Manual => FigureTexts.EditBudget,
+            Easymakemoney.Models.DashbordCollection.BudgetSources.None => FigureTexts.SetGeneralBudget,
+            _ => IsBudgetShown ? FigureTexts.EditBudget : FigureTexts.SetGeneralBudget,
+        };
+
+        // --- Suite du lot LISIBILITÉ C : budget de la période selon sa source (plan, réglé par vous, aucun) ---
+
+        /// <summary>Le budget général de la période affichée.</summary>
+        public Easymakemoney.Models.DashbordCollection.BudgetGeneral PeriodBudget => DashBoardCollection?.budgetGeneral;
+
+        /// <summary>Le bloc d'avant (total, dépenses, reste) : seulement sans source servie (serveur d'avant).</summary>
+        public bool IsLegacyBudgetShown => IsBudgetShown && PeriodBudget?.HasSource != true;
+
+        /// <summary>Le bloc selon la source : budget du plan (avec ses postes) ou budget réglé par vous.</summary>
+        public bool IsSourceBudgetShown => PeriodBudget?.HasSourceFigures == true;
+
+        /// <summary>Le bouton du haut : sans bloc selon la source (aucun budget, ou serveur d'avant) ; sinon le bouton est dans le bloc.</summary>
+        public bool IsTopBudgetButtonShown => CanEditBudget && !IsSourceBudgetShown;
+
+        public bool IsSourceBudgetButtonShown => CanEditBudget && IsSourceBudgetShown;
+
+        /// <summary>« Le budget que vous réglez remplace celui du plan pour cette période. » sous « Remplacer le budget du plan ».</summary>
+        public bool IsReplacePlanHintShown => CanEditBudget && PeriodBudget?.IsFromPlan == true;
+
+        /// <summary>« Revenir au budget du plan » : toujours montré pour un budget réglé par vous (période ouverte).</summary>
+        public bool IsBackToPlanShown => CanEditBudget && PeriodBudget?.IsManual == true;
+
+        private void NotifyBudgetState()
+        {
+            OnPropertyChanged(nameof(IsBudgetShown));
+            OnPropertyChanged(nameof(BudgetButtonText));
+            OnPropertyChanged(nameof(PeriodBudget));
+            OnPropertyChanged(nameof(IsLegacyBudgetShown));
+            OnPropertyChanged(nameof(IsSourceBudgetShown));
+            OnPropertyChanged(nameof(IsTopBudgetButtonShown));
+            OnPropertyChanged(nameof(IsSourceBudgetButtonShown));
+            OnPropertyChanged(nameof(IsReplacePlanHintShown));
+            OnPropertyChanged(nameof(IsBackToPlanShown));
+        }
+
+        partial void OnIsPeriodChanged(bool value) => NotifyBudgetState();
+
+        /// <summary>Retire le budget réglé à la main (PATCH periodes/{id} {"budget": 0}) : la période revient au budget du plan.</summary>
+        [RelayCommand]
+        private async Task BackToPlanBudget()
+        {
+            if (IsBusy || CollectionId <= 0 || !CanEditBudget)
+                return;
+
+            var confirmed = await _dialogService.ConfirmAsync(FigureTexts.BackToPlanBudget, FigureTexts.BackToPlanBudgetConfirm, "Confirmer", "Annuler");
+            if (!confirmed)
+                return;
+
+            try
+            {
+                await _periodUseCase.UpdateBudgetAsync(CollectionId, 0);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                await _dialogService.ShowErrorAsync(ex);
+                return;
+            }
+
+            await GetDashBoardCollectionAsync(CollectionId);
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(DetailsToggleText))]
@@ -100,6 +170,7 @@ namespace Easymakemoney.ViewModels.Dashboard
                 OnPropertyChanged(nameof(CanClose));
                 OnPropertyChanged(nameof(CanReopen));
                 OnPropertyChanged(nameof(CanEditBudget));
+                NotifyBudgetState();
             }
         }
 
