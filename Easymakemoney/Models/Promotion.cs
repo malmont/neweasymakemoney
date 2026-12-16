@@ -133,7 +133,7 @@ namespace Easymakemoney.Models
         /// <summary>Les bornes sont des instants UTC : affichées au jour local du téléphone.</summary>
         private static string Local(string? iso, TimeZoneInfo zone) =>
             DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                ? TimeZoneInfo.ConvertTime(date, zone).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                ? FigureTexts.Day(TimeZoneInfo.ConvertTime(date, zone).DateTime)
                 : iso ?? "—";
     }
 

@@ -141,7 +141,7 @@ namespace Easymakemoney.Models
             {
                 var author = createdBy?.Type == JTokenType.Object ? createdBy.Value<string>("name") ?? createdBy.Value<string>("email") : createdBy?.ToString();
                 var when = DateTime.TryParse(createdAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)
-                    ? date.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : createdAt;
+                    ? $"{FigureTexts.Day(date.ToLocalTime())} {FigureTexts.Time(date.ToLocalTime())}" : createdAt;
                 return string.IsNullOrWhiteSpace(author) ? $"{changed} prix · {when}" : $"{changed} prix · {when} · {author}";
             }
         }

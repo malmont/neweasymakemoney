@@ -582,7 +582,7 @@ namespace Easymakemoney.ViewModels.Lists
 
         public static string TextFor(string? createdAt) =>
             DateTimeOffset.TryParse(createdAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                ? $"Facture lue le {date.ToLocalTime():dd/MM/yyyy à HH:mm}"
+                ? $"Facture lue le {FigureTexts.Day(date.ToLocalTime().DateTime)} à {FigureTexts.Time(date.ToLocalTime().DateTime)}"
                 : "Facture lue, à vérifier";
     }
 }

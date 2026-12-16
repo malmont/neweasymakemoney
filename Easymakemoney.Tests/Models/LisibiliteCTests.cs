@@ -53,7 +53,7 @@ public class LisibiliteCTests : IDisposable
         Assert.Equal("Si tout ce stock est vendu : 5 400 € de ventes, dont 2 400 € de marge", FigureTexts.StockIfSold("5 400 €", "2 400 €"));
         Assert.Equal("Jour 3 du plan sur 78", FigureTexts.PlanDay(3, 78));
         Assert.Equal("période de 89 jours", FigureTexts.PeriodDays(89));
-        Assert.Equal("Prévu à ce jour 101,65 € (740,00 € pour le mois)", FigureTexts.PlannedToDate("101,65 €", "740,00 €"));
+        Assert.Equal("Prévu à ce jour : 101,65 € (740,00 € pour le mois)", FigureTexts.PlannedToDate("101,65 €", "740,00 €"));
     }
 
     [Theory]
@@ -317,39 +317,103 @@ public class LisibiliteCTests : IDisposable
             null, "EUR");
 
     [Fact]
-    public void Months_PlannedToDateServed_IsWrittenFirst_WithTheMonthInBrackets()
+    public void Months_PlannedToDateServed_IsUsedAsIs_WithTheMonthInBrackets()
     {
         var rows = MonthRows(", \"plannedToDate\": { \"sales\": 10165, \"grossMargin\": 15000, \"purchases\": 9000 }");
 
-        Assert.Equal("Ventes : Prévu à ce jour 101,65 € (740,00 € pour le mois) · réel 3 970,00 € · écart +3 868,35 €", Plain(rows[0].Lines[0]));
-        Assert.Equal("Marge : Prévu à ce jour 150,00 € (300,00 € pour le mois) · réel 1 500,00 € · écart +1 350,00 €", Plain(rows[0].Lines[1]));
-        Assert.Equal("Achats : Prévu à ce jour 90,00 € (200,00 € pour le mois) · réel 100,00 € · écart +10,00 €", Plain(rows[0].Lines[2]));
-        // Mois à venir : jamais de prévu à ce jour, même si le serveur en envoyait un.
-        Assert.Equal("Ventes : prévu 800,00 €", Plain(rows[1].Lines[0]));
+        var figures = rows[0].Figures;
+        Assert.Equal("3 970,00 €", Plain(figures[0].ActualText));
+        Assert.Equal("Prévu à ce jour : 101,65 € (740,00 € pour le mois)", Plain(figures[0].PlannedText));
+        Assert.Equal("3 868,35 € de plus que prévu", Plain(figures[0].GapText));
+        Assert.Equal("Prévu à ce jour : 150,00 € (300,00 € pour le mois)", Plain(figures[1].PlannedText));
+        Assert.Equal("1 350,00 € de plus que prévu", Plain(figures[1].GapText));
+        Assert.Equal("Prévu à ce jour : 90,00 € (200,00 € pour le mois)", Plain(figures[2].PlannedText));
+        Assert.Equal("10,00 € de plus que prévu", Plain(figures[2].GapText));
+        // Mois à venir : jamais de prévu à ce jour, même si le serveur en envoyait un ; une ligne compacte.
+        Assert.Empty(rows[1].Figures);
+        Assert.Equal("Prévu : ventes 800,00 €", Plain(rows[1].PlannedText));
     }
 
     [Fact]
-    public void Months_WithoutPlannedToDate_DisplayUnchanged()
+    public void Months_WithoutPlannedToDate_ItIsTheActualMinusTheGap()
     {
-        var rows = MonthRows();
+        // Décembre de la capture du propriétaire : réel 3 970,00, écart +3 860,95 → prévu à ce jour 109,05 (jamais le prévu du mois seul).
+        var rows = PrevPeriodRules.MonthRows(
+            JsonConvert.DeserializeObject<PrevPlanMonths>(MonthsJson.Replace("386835", "386095").Replace("TODATE", "").Replace("PERIODNAME", ""))!,
+            null, "EUR");
 
-        Assert.Equal("Ventes : prévu 740,00 € · réel 3 970,00 € · écart +3 868,35 €", Plain(rows[0].Lines[0]));
+        var sales = rows[0].Figures[0];
+        Assert.Equal("Ventes", sales.Label);
+        Assert.Equal("3 970,00 €", Plain(sales.ActualText));
+        Assert.Equal("Prévu à ce jour : 109,05 € (740,00 € pour le mois)", Plain(sales.PlannedText));
+        Assert.Equal("3 860,95 € de plus que prévu", Plain(sales.GapText));
+        Assert.Equal("✓", sales.GapSymbol);
+        Assert.Equal(PrevRules.ColorOf("green"), sales.GapColor);
     }
 
     [Fact]
-    public void Months_PartialPlannedToDate_OnlyServedFiguresChange()
+    public void Months_PartialPlannedToDate_TheOthersAreDeducedFromTheGap()
     {
         var rows = MonthRows(", \"plannedToDate\": { \"sales\": 10165 }");
 
-        Assert.StartsWith("Ventes : Prévu à ce jour 101,65 €", Plain(rows[0].Lines[0]));
-        Assert.StartsWith("Marge : prévu 300,00 €", Plain(rows[0].Lines[1]));
+        Assert.StartsWith("Prévu à ce jour : 101,65 €", Plain(rows[0].Figures[0].PlannedText));
+        Assert.Equal("Prévu à ce jour : 150,00 € (300,00 € pour le mois)", Plain(rows[0].Figures[1].PlannedText));
     }
 
     [Fact]
-    public void Months_TitleUsesTheReadablePeriodName_NeverTheKey()
+    public void Months_NoGapServed_OnlyTheMonthPlanned_NoGapSentence()
     {
-        Assert.Equal("Décembre 2026 · Mon hiver", MonthRows(periodName: "\"periodName\": \" Mon hiver \",")[0].Title);
-        Assert.Equal("Décembre 2026 · Hiver 2026-2027", MonthRows()[0].Title);
+        var rows = PrevPeriodRules.MonthRows(
+            JsonConvert.DeserializeObject<PrevPlanMonths>(MonthsJson.Replace("\"delta\": { \"sales\": 386835, \"grossMargin\": 135000, \"purchases\": 1000 }", "\"delta\": null")
+                .Replace("TODATE", "").Replace("PERIODNAME", ""))!,
+            null, "EUR");
+
+        var sales = rows[0].Figures[0];
+        Assert.Equal("Prévu pour le mois : 740,00 €", Plain(sales.PlannedText));
+        Assert.False(sales.HasGap);
+        Assert.Equal(string.Empty, sales.GapSymbol);
+    }
+
+    [Theory]
+    // Ventes et marge : plus = vert ✓, moins = orange !
+    [InlineData("Ventes", true, 500, true, "5,00 € de plus que prévu")]
+    [InlineData("Ventes", true, -500, false, "5,00 € de moins que prévu")]
+    [InlineData("Marge", true, 500, true, "5,00 € de plus que prévu")]
+    [InlineData("Marge", true, -500, false, "5,00 € de moins que prévu")]
+    // Achats : plus = on dépense plus que prévu, orange ! ; moins = vert ✓
+    [InlineData("Achats", false, 500, false, "5,00 € de plus que prévu")]
+    [InlineData("Achats", false, -500, true, "5,00 € de moins que prévu")]
+    [InlineData("Achats", false, 0, true, "Comme prévu")]
+    public void Months_GapColour_DependsOnTheFigure(string label, bool moreIsGood, long delta, bool good, string text)
+    {
+        var row = PrevPeriodRules.Figure(label, 10000, 5000 + delta, delta, null, moreIsGood, "EUR")!;
+
+        Assert.Equal(text, Plain(row.GapText));
+        Assert.Equal(good, row.IsGood);
+        Assert.Equal(PrevRules.ColorOf(good ? "green" : "orange"), row.GapColor);
+        Assert.Equal(good ? "✓" : "!", row.GapSymbol);
+        Assert.Equal(Plain(SiteCurrency.FormatCents(5000 + delta, null, "EUR")), Plain(row.ActualText));
+        Assert.Equal($"Prévu à ce jour : {Plain(SiteCurrency.FormatCents(5000, null, "EUR"))} (100,00 € pour le mois)", Plain(row.PlannedText));
+    }
+
+    [Fact]
+    public void Months_StatePills_BlueCurrent_GreyPast_NeutralFuture()
+    {
+        Assert.Equal(PrevPeriodRules.CurrentBlue, new PrevPlanMonthRow { State = "current" }.StateColor);
+        Assert.Equal(PrevRules.ColorOf(null), new PrevPlanMonthRow { State = "past" }.StateColor);
+        Assert.Equal("Terminé", new PrevPlanMonthRow { State = "past" }.StateText);
+        var future = new PrevPlanMonthRow { State = "future" };
+        Assert.Equal("À venir", future.StateText);
+        Assert.Equal(PrevPeriodRules.NeutralText, future.StateColor);
+        Assert.Equal(PrevPeriodRules.NeutralStroke, future.StateStroke);
+    }
+
+    [Fact]
+    public void Months_TitleIsTheMonth_PeriodNameUnderneath_NeverTheKey()
+    {
+        Assert.Equal("Décembre 2026", MonthRows()[0].Title);
+        Assert.Equal("Mon hiver", MonthRows(periodName: "\"periodName\": \" Mon hiver \",")[0].SubTitle);
+        Assert.Equal("Hiver 2026-2027", MonthRows()[0].SubTitle);
     }
 
     // --- Tableau de bord de la période : en titre, le résultat après frais fixes ---

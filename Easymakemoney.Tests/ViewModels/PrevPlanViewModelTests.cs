@@ -81,10 +81,14 @@ public class PrevPlanViewModelTests : IDisposable
 
         Assert.True(vm.HasPlan);
         Assert.False(vm.HasNoPlan);
-        Assert.Equal("Plan en cours du 25/07/2051 au 22/09/2051, validé le 03/12/2026", vm.PlanText);
-        Assert.Equal("Version 2 · suivi", vm.PlanStateText);
+        Assert.Equal("Plan n°\u00A02, validé le 03/12/2026", vm.PlanText);
+        Assert.Equal("Du 25/07/2051 au 22/09/2051 · c'est le plan que l'appli suit en ce moment", vm.PlanSubtitleText);
+        Assert.False(vm.HasPlanScope);
         Assert.Equal(2, vm.PlanPeriods.Count);
-        Assert.Contains("Achats de stock", vm.PlanPeriods[0].BudgetText);
+        Assert.StartsWith("Achats de stock prévus : ", vm.PlanPeriods[0].BudgetText);
+        Assert.True(vm.PlanPeriods[0].HasCurrentText);
+        Assert.False(vm.PlanPeriods[1].HasCurrentText);
+        Assert.True(vm.HasPending);
         Assert.False(vm.SpendNeedsPlan);
         Assert.Contains("13/09/2051", vm.PendingText);
         Assert.True(vm.ShowSpendForm);
@@ -341,9 +345,9 @@ public class PrevPlanViewModelTests : IDisposable
     {
         var vm = await LoadedWithPeriodsPlanAsync();
 
-        Assert.Equal("Plan en cours du 13/12/2026 au 31/08/2027, validé le 10/12/2026", vm.PlanText);
-        Assert.Equal("Version 3 · suivi", vm.PlanStateText);
-        Assert.Equal(["Suivie par ce plan", "Reprise par la v5", "Suivie par ce plan"], vm.PlanPeriods.Select(row => row.StatusText));
+        Assert.Equal("Plan n°\u00A03, validé le 10/12/2026", vm.PlanText);
+        Assert.Equal("Du 13/12/2026 au 31/08/2027 · c'est le plan que l'appli suit en ce moment", vm.PlanSubtitleText);
+        Assert.Equal(["Suivie par ce plan", "Prévue par le plan n°\u00A05", "Suivie par ce plan"], vm.PlanPeriods.Select(row => row.StatusText));
         Assert.True(vm.HasMonths);
         Assert.Equal(3, vm.Months.Count);
         Assert.Equal(1, _service.MonthsCalls);

@@ -136,7 +136,7 @@
 
                     <Label Text="Date du document" Style="{StaticResource FormLabel}" />
                     <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding Date}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding Date}" Format="dd'/'MM'/'yyyy" />
                     </Border>
 
                     <VerticalStackLayout IsVisible="{Binding IsNote}" Spacing="12">

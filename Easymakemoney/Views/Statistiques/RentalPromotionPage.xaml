@@ -64,13 +64,13 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="Du" Style="{StaticResource FormLabel}" />
                         <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                            <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" MinimumDate="{Binding MinStartDate}" Format="dd/MM/yyyy" />
+                            <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" MinimumDate="{Binding MinStartDate}" Format="dd'/'MM'/'yyyy" />
                         </Border>
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="1" Spacing="6">
                         <Label Text="Au (inclus)" Style="{StaticResource FormLabel}" />
                         <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                            <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" MaximumDate="{Binding MaxEndDate}" Format="dd/MM/yyyy" />
+                            <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" MaximumDate="{Binding MaxEndDate}" Format="dd'/'MM'/'yyyy" />
                         </Border>
                     </VerticalStackLayout>
                 </Grid>

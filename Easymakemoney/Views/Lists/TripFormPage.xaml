@@ -67,10 +67,10 @@
                     <Label Text="Départ" Style="{StaticResource FormLabel}" />
                     <Label Grid.Column="1" Text="Retour" Style="{StaticResource FormLabel}" />
                     <Border Grid.Row="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                 </Grid>
                 <Label Text="{Binding DaysText}" Style="{StaticResource UiBody}" FontSize="13" />

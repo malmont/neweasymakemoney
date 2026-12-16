@@ -90,7 +90,7 @@
 
                 <Label Text="Date (première échéance)" Style="{StaticResource FormLabel}" />
                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" Format="dd/MM/yyyy" />
+                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" Format="dd'/'MM'/'yyyy" />
                 </Border>
                 <Label Text="Un 31 tombe le dernier jour des mois plus courts." IsVisible="{Binding IsRecurring}" Style="{StaticResource UiBody}" FontSize="12" />
 
@@ -100,7 +100,7 @@
                         <Switch Grid.Column="1" IsToggled="{Binding HasEndDate}" OnColor="{DynamicResource ThemePrimary}" />
                     </Grid>
                     <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12" IsVisible="{Binding HasEndDate}">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                 </VerticalStackLayout>
 

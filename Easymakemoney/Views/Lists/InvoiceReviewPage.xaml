@@ -173,7 +173,7 @@
                             </Border>
                             <Label Text="Date de la facture" Style="{StaticResource FormLabel}" />
                             <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                                <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding InvoiceDate}" Format="dd/MM/yyyy" />
+                                <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding InvoiceDate}" Format="dd'/'MM'/'yyyy" />
                             </Border>
                             <Label Text="{Binding CurrencyText}" Style="{StaticResource UiBody}" FontSize="13" />
                             <VerticalStackLayout IsVisible="{Binding NeedsExchangeRate}" Spacing="6">

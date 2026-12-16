@@ -6,8 +6,8 @@ using Easymakemoney.Services.Dialog;
 namespace Easymakemoney.ViewModels.Lists
 {
     /// <summary>
-    /// « Prévisions » en trois parties, comme le web (lot PREV-CLAIR) : « Mon plan » (phrase du plan en cours, état, plans de chaque
-    /// période, mois prévu / réel / écart), « Puis-je dépenser ? » (grisé avec une explication sans plan) et « Nouveau plan » (écran à
+    /// « Prévisions » en trois parties, comme le web (lot PREV-CLAIR) : « Mon plan » (le plan suivi, une carte par période, une carte
+    /// par mois avec le réel en gros et l'écart en mots, lot LISIBILITÉ F), « Puis-je dépenser ? » (grisé avec une explication sans plan) et « Nouveau plan » (écran à
     /// part, par périodes). Le suivi au jour le jour est dans le tableau de bord de la période (lien « Suivre la période en cours »).
     /// Le verdict d'une dépense et ses impacts sont toujours ceux du serveur, montrés tels quels.
     /// </summary>
@@ -46,10 +46,10 @@ namespace Easymakemoney.ViewModels.Lists
 
         // --- Mon plan ---
 
-        /// <summary>Périodes du plan : suivie, reprise par un plan plus récent, avec leurs budgets et mises en garde.</summary>
+        /// <summary>Périodes du plan, une carte chacune : suivie, ou prévue par un plan plus récent, avec ses achats prévus et mises en garde.</summary>
         public ObservableCollection<PrevPlanPeriodRow> PlanPeriods { get; } = new();
 
-        /// <summary>Mois des plans suivis, toutes périodes bout à bout : prévu, réel, écart.</summary>
+        /// <summary>Mois des plans suivis, toutes périodes bout à bout, une carte chacun : réel, prévu à ce jour, écart en mots.</summary>
         public ObservableCollection<PrevPlanMonthRow> Months { get; } = new();
 
         [ObservableProperty]
@@ -68,15 +68,26 @@ namespace Easymakemoney.ViewModels.Lists
 
         public string NoPlanText => PrevRules.ReasonText("NO_PLAN");
 
-        /// <summary>« Plan en cours du … au …, validé le … ».</summary>
+        /// <summary>« Plan n° 2, validé le 13/12/2026 ».</summary>
         [ObservableProperty]
         private string _planText = string.Empty;
 
+        /// <summary>« Du 13/12/2026 au 31/05/2027 · c'est le plan que l'appli suit en ce moment ».</summary>
         [ObservableProperty]
-        private string _planStateText = string.Empty;
+        private string _planSubtitleText = string.Empty;
+
+        /// <summary>Ancien plan en mois : une phrase ; vide sinon.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPlanScope))]
+        private string _planScopeText = string.Empty;
+
+        public bool HasPlanScope => PlanScopeText.Length > 0;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPending))]
         private string _pendingText = string.Empty;
+
+        public bool HasPending => PendingText.Length > 0;
 
         /// <summary>Dernier jour couvert par un plan suivi : borne de la date d'une dépense.</summary>
         private string? _lastPlannedDay;
@@ -231,14 +242,16 @@ namespace Easymakemoney.ViewModels.Lists
             if (plan == null)
             {
                 PlanText = string.Empty;
-                PlanStateText = string.Empty;
+                PlanSubtitleText = string.Empty;
+                PlanScopeText = string.Empty;
                 PendingText = string.Empty;
                 HasMonths = false;
                 return;
             }
 
-            PlanText = PrevPeriodRules.PlanSentence(plan);
-            PlanStateText = PrevPeriodRules.PlanStateText(plan);
+            PlanText = PrevPeriodRules.PlanTitle(plan);
+            PlanSubtitleText = PrevPeriodRules.PlanSubtitle(plan);
+            PlanScopeText = PrevPeriodRules.PlanScopeText(plan);
             PendingText = plan.pending is { } pending
                 ? $"Du {PrevRules.Range(pending.from, pending.to)} : budgets écrits à la création de la période."
                 : string.Empty;

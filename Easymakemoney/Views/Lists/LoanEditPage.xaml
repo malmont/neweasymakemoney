@@ -115,12 +115,12 @@
 
                 <Label Text="Date de déblocage" Style="{StaticResource FormLabel}" />
                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding DisbursedOn}" Format="dd/MM/yyyy" />
+                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding DisbursedOn}" Format="dd'/'MM'/'yyyy" />
                 </Border>
 
                 <Label Text="Date de la première échéance" Style="{StaticResource FormLabel}" />
                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding FirstDueOn}" Format="dd/MM/yyyy" />
+                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding FirstDueOn}" Format="dd'/'MM'/'yyyy" />
                 </Border>
                 <Label Text="{Binding DatesError}" IsVisible="{Binding HasDatesError}" Style="{StaticResource FormError}" />
 

@@ -50,6 +50,20 @@
             <Setter Property="TextColor" Value="{StaticResource UiTextPrimary}" />
             <Setter Property="VerticalOptions" Value="Fill" />
         </Style>
+        <!-- Pastille d'état (même dessin que la pastille du plan, PlanBadgeView) -->
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="HorizontalOptions" Value="End" />
+            <Setter Property="VerticalOptions" Value="Start" />
+        </Style>
+        <Style x:Key="PillText" TargetType="Label">
+            <Setter Property="FontFamily" Value="InterSemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
     </ContentPage.Resources>
 
     <Grid RowDefinitions="Auto,*">
@@ -66,50 +80,17 @@
                     </Grid>
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
-                    <!-- 1. Mon plan -->
+                    <!-- 1. Mon plan : le plan suivi, puis une carte par période et une carte par mois (lot LISIBILITÉ F) -->
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding IsLoaded}">
-                        <VerticalStackLayout Spacing="8">
+                        <VerticalStackLayout Spacing="6">
                             <Label Text="Mon plan" Style="{StaticResource UiTitle}" FontSize="18" />
                             <Label Text="{Binding NoPlanText}" IsVisible="{Binding HasNoPlan}" Style="{StaticResource UiBody}" FontSize="14" />
 
-                            <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPlan}">
-                                <Label Text="{Binding PlanText}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
-                                <Label Text="{Binding PlanStateText}" Style="{StaticResource UiBody}" FontSize="13" />
-
-                                <!-- Plans de chaque période : suivie, reprise par un plan plus récent, mises en garde -->
-                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding PlanPeriods}" Spacing="10">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="models:PrevPlanPeriodRow">
-                                            <VerticalStackLayout Spacing="2">
-                                                <Label Text="{Binding Title}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
-                                                <Label Text="{Binding DatesText}" Style="{StaticResource UiBody}" FontSize="12" />
-                                                <Label Text="{Binding StatusText}" FontFamily="InterSemiBold" FontSize="13" TextColor="{Binding StatusColor}" />
-                                                <Label Text="{Binding BudgetText}" Style="{StaticResource UiBody}" FontSize="13" />
-                                                <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource UiBody}" FontSize="12" TextColor="#B45309" />
-                                            </VerticalStackLayout>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </VerticalStackLayout>
-                                <Label Text="{Binding PendingText}" Style="{StaticResource UiBody}" FontSize="12" />
-
-                                <!-- Mois du plan : prévu, réel, écart -->
-                                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasMonths}" Margin="0,6,0,0">
-                                    <Label Text="Mois du plan : prévu et réel" FontFamily="InterBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
-                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Months}" Spacing="10">
-                                        <BindableLayout.ItemTemplate>
-                                            <DataTemplate x:DataType="models:PrevPlanMonthRow">
-                                                <VerticalStackLayout Spacing="2">
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                        <Label Text="{Binding Title}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
-                                                        <Label Grid.Column="1" Text="{Binding StateText}" Style="{StaticResource UiBody}" FontSize="12" />
-                                                    </Grid>
-                                                    <Label Text="{Binding Text}" Style="{StaticResource UiBody}" FontSize="13" />
-                                                    <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource UiBody}" FontSize="12" TextColor="#B45309" />
-                                                </VerticalStackLayout>
-                                            </DataTemplate>
-                                        </BindableLayout.ItemTemplate>
-                                    </VerticalStackLayout>
-                                </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding HasPlan}">
+                                <Label Text="{Binding PlanText}" FontFamily="InterBold" FontSize="20" TextColor="{StaticResource UiTextPrimary}" />
+                                <Label Text="{Binding PlanSubtitleText}" Style="{StaticResource UiBody}" FontSize="13" />
+                                <Label Text="{Binding PlanScopeText}" IsVisible="{Binding HasPlanScope}" Style="{StaticResource UiBody}" FontSize="12" />
+                                <Label Text="{Binding PendingText}" IsVisible="{Binding HasPending}" Style="{StaticResource UiBody}" FontSize="12" />
                             </VerticalStackLayout>
 
                             <!-- Le suivi au jour le jour est dans le tableau de bord de la période -->
@@ -118,6 +99,82 @@
                                     FontFamily="InterSemiBold" FontSize="15" TextColor="{DynamicResource ThemePrimary}" />
                         </VerticalStackLayout>
                     </components:UiCard>
+
+                    <!-- Périodes du plan : une petite carte chacune, pastille verte « Suivie par ce plan » ou grise -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding HasPlan}">
+                        <Label Text="Périodes du plan" Style="{StaticResource UiTitle}" FontSize="16" Margin="4,4,0,0" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding PlanPeriods}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:PrevPlanPeriodRow">
+                                    <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <VerticalStackLayout Spacing="2">
+                                                    <Label Text="{Binding Title}" FontFamily="InterBold" FontSize="16" TextColor="{StaticResource UiTextPrimary}" />
+                                                    <Label Text="{Binding DatesText}" Style="{StaticResource UiBody}" FontSize="12" />
+                                                </VerticalStackLayout>
+                                                <Border Grid.Column="1" Style="{StaticResource Pill}" Stroke="{Binding StatusColor}" IsVisible="{Binding HasStatus}">
+                                                    <Label Text="{Binding StatusText}" Style="{StaticResource PillText}" TextColor="{Binding StatusColor}" />
+                                                </Border>
+                                            </Grid>
+                                            <Label Text="{Binding BudgetText}" IsVisible="{Binding HasBudget}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                            <Label Text="{Binding CurrentText}" IsVisible="{Binding HasCurrentText}" Style="{StaticResource UiBody}" FontSize="12" />
+                                            <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource UiBody}" FontSize="12" TextColor="#B45309" />
+                                        </VerticalStackLayout>
+                                    </components:UiCard>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- Mois du plan : une carte par mois ; le réel en gros, le prévu à ce jour, l'écart en mots et en couleur -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding HasMonths}">
+                        <Label Text="Mois du plan" Style="{StaticResource UiTitle}" FontSize="16" Margin="4,4,0,0" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Months}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:PrevPlanMonthRow">
+                                    <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                        <VerticalStackLayout Spacing="10">
+                                            <VerticalStackLayout Spacing="2">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <Label Text="{Binding Title}" FontFamily="InterBold" FontSize="17" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                                                    <Border Grid.Column="1" Style="{StaticResource Pill}" Stroke="{Binding StateStroke}" IsVisible="{Binding HasState}">
+                                                        <Label Text="{Binding StateText}" Style="{StaticResource PillText}" TextColor="{Binding StateColor}" />
+                                                    </Border>
+                                                </Grid>
+                                                <Label Text="{Binding SubTitle}" IsVisible="{Binding HasSubTitle}" Style="{StaticResource UiBody}" FontSize="12" />
+                                            </VerticalStackLayout>
+
+                                            <!-- Mois commencé : Ventes, Marge, Achats -->
+                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Figures}" IsVisible="{Binding HasActual}" Spacing="12">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:PrevMonthFigureRow">
+                                                        <VerticalStackLayout Spacing="2">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                <Label Text="{Binding Label}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextSecondary}" VerticalOptions="Center" />
+                                                                <Label Grid.Column="1" Text="{Binding ActualText}" FontFamily="InterBold" FontSize="22" TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                                                            </Grid>
+                                                            <Label Text="{Binding PlannedText}" IsVisible="{Binding HasPlanned}" Style="{StaticResource UiBody}" FontSize="12" />
+                                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasGap}">
+                                                                <Label Text="{Binding GapSymbol}" FontFamily="InterBold" FontSize="14" TextColor="{Binding GapColor}" />
+                                                                <Label Grid.Column="1" Text="{Binding GapText}" FontFamily="InterSemiBold" FontSize="14" TextColor="{Binding GapColor}" />
+                                                            </Grid>
+                                                        </VerticalStackLayout>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+
+                                            <!-- Mois à venir : une ligne compacte du prévu -->
+                                            <Label Text="{Binding PlannedText}" IsVisible="{Binding HasPlannedText}" Style="{StaticResource UiBody}" FontSize="14" />
+
+                                            <Label Text="{Binding VsLastYearText}" IsVisible="{Binding HasVsLastYear}" Style="{StaticResource UiBody}" FontSize="12" />
+                                            <Label Text="{Binding NoteText}" IsVisible="{Binding HasNote}" Style="{StaticResource UiBody}" FontSize="12" TextColor="{StaticResource UiTextMuted}" />
+                                        </VerticalStackLayout>
+                                    </components:UiCard>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
 
                     <!-- 2. Puis-je dépenser ? (grisé sans plan) -->
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding IsLoaded}">
@@ -150,7 +207,7 @@
 
                                 <Label Text="Date de la dépense" Style="{StaticResource FormLabel}" />
                                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding SpendDate}" Format="dd/MM/yyyy" />
+                                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding SpendDate}" Format="dd'/'MM'/'yyyy" />
                                 </Border>
                                 <Label Text="{Binding DateError}" IsVisible="{Binding HasDateError}" Style="{StaticResource FormError}" />
 

@@ -166,7 +166,7 @@
                     <Label Text="Date" Style="{StaticResource FormLabel}" />
                     <Label Grid.Column="1" Text="Solde" Style="{StaticResource FormLabel}" />
                     <Border Grid.Row="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding BalanceDate}" MaximumDate="{Binding MaxBalanceDate}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding BalanceDate}" MaximumDate="{Binding MaxBalanceDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
                         <handlers:BorderlessEntry Style="{StaticResource FormEntry}" Placeholder="0,00" Keyboard="Numeric" Text="{Binding BalanceAmountText}" />

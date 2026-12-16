@@ -121,7 +121,7 @@
                             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsPrepaymentFormVisible}">
                                 <Label Text="Date" Style="{StaticResource FormLabel}" />
                                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding PrepaymentDate}" Format="dd/MM/yyyy" />
+                                    <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding PrepaymentDate}" Format="dd'/'MM'/'yyyy" />
                                 </Border>
                                 <Label Text="Montant remboursé" Style="{StaticResource FormLabel}" />
                                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">

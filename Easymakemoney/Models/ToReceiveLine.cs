@@ -85,7 +85,7 @@ namespace Easymakemoney.Models
         public string? Date { get; }
 
         public string DateText => DateTime.TryParse(Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? $"Commande du {date:dd/MM/yyyy}"
+            ? $"Commande du {Utilities.FigureTexts.Day(date)}"
             : string.Empty;
 
         public int Remaining => this.Sum(line => line.remaining);

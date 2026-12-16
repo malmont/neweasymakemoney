@@ -100,8 +100,42 @@ public static class FigureTexts
     /// <summary>« période de 89 jours ».</summary>
     public static string PeriodDays(int days) => $"période de {days} jours";
 
-    /// <summary>« Prévu à ce jour 101,65 $ (740,00 $ pour le mois) ».</summary>
-    public static string PlannedToDate(string toDate, string month) => $"Prévu à ce jour {toDate} ({month} pour le mois)";
+    /// <summary>
+    /// Une date « 13/12/2026 », la seule écriture d'un jour dans l'application. Jamais « {date:dd/MM/yyyy} » : « / » y est le
+    /// séparateur de la langue du téléphone, et un téléphone en fr-CA écrirait « 13-12-2026 ».
+    /// </summary>
+    public static string Day(DateTime date) => date.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>« 14:05 », quelle que soit la langue du téléphone.</summary>
+    public static string Time(DateTime date) => date.ToString("HH':'mm", CultureInfo.InvariantCulture);
+
+    /// <summary>« Prévu à ce jour : 109,05 $ (740,00 $ pour le mois) ».</summary>
+    public static string PlannedToDate(string toDate, string month) => $"Prévu à ce jour : {toDate} ({month} pour le mois)";
+
+    /// <summary>« Prévu à ce jour : 109,05 $ », quand le prévu du mois manque.</summary>
+    public static string PlannedToDateOnly(string toDate) => $"Prévu à ce jour : {toDate}";
+
+    /// <summary>« Prévu pour le mois : 740,00 $ », quand on ne sait pas ce qui était prévu à ce jour.</summary>
+    public static string PlannedForMonth(string month) => $"Prévu pour le mois : {month}";
+
+    /// <summary>« 3 860,95 $ de plus que prévu ».</summary>
+    public static string MoreThanPlanned(string amount) => $"{amount} de plus que prévu";
+
+    /// <summary>« 80,00 $ de moins que prévu ».</summary>
+    public static string LessThanPlanned(string amount) => $"{amount} de moins que prévu";
+
+    public const string AsPlanned = "Comme prévu";
+
+    /// <summary>« plan n° 2 » (espace insécable : le numéro ne passe jamais seul à la ligne).</summary>
+    public static string PlanNumber(int version) => $"plan n°{Nbsp}{version}";
+
+    /// <summary>« Le plan couvre 19 jours sur 31 ce mois-ci ».</summary>
+    public static string PlanCoversDays(int days, int fullDays) => $"Le plan couvre {days} jours sur {fullDays} ce mois-ci";
+
+    public const string MonthClipped = "Mois raccourci aux dates de la période";
+
+    /// <summary>Phrase sous une période en cours de « Mon plan ».</summary>
+    public const string CurrentPeriodBudget = "Période en cours : ce qui est déjà dépensé, plus ce que le plan prévoit jusqu'à la fin.";
 
     /// <summary>
     /// Nom généré par le serveur pour une clé de période (« 2027-Q1 » → « Hiver 2026-2027 », « 2026-Q3 » → « Été 2026 »,

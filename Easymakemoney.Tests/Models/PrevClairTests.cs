@@ -288,25 +288,35 @@ public class PrevClairTests : IDisposable
         Assert.Contains("épuisés", PrevProposalRules.RefusalText("AI_CREDITS_EXHAUSTED", null));
     }
 
-    // --- Plan servi : phrase, état, périodes ---
+    // --- Plan servi : en-tête, périodes (lot LISIBILITÉ F) ---
 
     [Fact]
-    public void PlanServed_SentenceStateAndPeriods_InClearText()
+    public void PlanServed_HeaderAndPeriodCards_InClearText()
     {
         var plan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PeriodsPlanJson)!;
 
-        Assert.Equal("Plan en cours du 13/12/2026 au 31/08/2027, validé le 10/12/2026", PrevPeriodRules.PlanSentence(plan));
-        Assert.Equal("Version 3 · suivi", PrevPeriodRules.PlanStateText(plan));
+        Assert.Equal("Plan n° 3, validé le 10/12/2026", Plain(PrevPeriodRules.PlanTitle(plan)));
+        Assert.Equal("Du 13/12/2026 au 31/08/2027 · c'est le plan que l'appli suit en ce moment", PrevPeriodRules.PlanSubtitle(plan));
+        Assert.Equal(string.Empty, PrevPeriodRules.PlanScopeText(plan));
 
         var rows = PrevPeriodRules.PeriodRows(plan, "EUR");
         Assert.Equal(["Hiver 2026-2027", "Printemps 2027", "Été 2027"], rows.Select(row => row.Title));
+        Assert.Equal("01/12/2026 au 28/02/2027", rows[0].DatesText);
         Assert.Equal("Suivie par ce plan", rows[0].StatusText);
         Assert.True(rows[0].IsFollowed);
-        Assert.StartsWith("En cours : réel déjà engagé + plan.", rows[0].NoteText);
-        Assert.Contains("Publicité", rows[0].BudgetText);
-        Assert.Equal("Reprise par la v5", rows[1].StatusText);
+        Assert.Equal(PrevRules.ColorOf("green"), rows[0].StatusColor);
+        Assert.Equal("Achats de stock prévus : 1 000,00 €\nPublicité prévue : 500,00 €", Plain(rows[0].BudgetText));
+        Assert.Equal("Période en cours : ce qui est déjà dépensé, plus ce que le plan prévoit jusqu'à la fin.", rows[0].CurrentText);
+        Assert.False(rows[0].HasNote);
+
+        Assert.Equal("Prévue par le plan n° 5", Plain(rows[1].StatusText));
         Assert.False(rows[1].IsFollowed);
+        Assert.Equal(PrevRules.ColorOf(null), rows[1].StatusColor);
         Assert.Equal(string.Empty, rows[1].BudgetText);
+        Assert.False(rows[1].HasCurrentText);
+
+        Assert.Equal("Autres dépenses prévues : 50,00 €", Plain(rows[2].BudgetText.Split('\n')[^1]));
+        Assert.False(rows[2].HasCurrentText);
         Assert.Equal(PrevRules.CaveatText("EARLIER_PERIOD_REPLANNED"), rows[2].NoteText);
         Assert.DoesNotContain("@", string.Join(" ", rows.Select(row => row.Title + row.StatusText + row.NoteText)));
     }
@@ -318,15 +328,36 @@ public class PrevClairTests : IDisposable
             { "id": 4, "version": 2, "from": "2026-11-01", "to": "2027-01-31", "followed": false, "scope": "free", "periods": [] }
             """)!;
 
-        Assert.Equal("Plan en cours du 01/11/2026 au 31/01/2027", PrevPeriodRules.PlanSentence(plan));
-        Assert.Equal("Version 2 · n'est plus suivi · ancien plan en mois, fait avant le choix par périodes", PrevPeriodRules.PlanStateText(plan));
+        Assert.Equal("Plan n° 2", Plain(PrevPeriodRules.PlanTitle(plan)));
+        Assert.Equal("Du 01/11/2026 au 31/01/2027 · remplacé par un plan plus récent", PrevPeriodRules.PlanSubtitle(plan));
+        Assert.Equal("Ancien plan en mois, fait avant le choix par périodes.", PrevPeriodRules.PlanScopeText(plan));
         Assert.Empty(PrevPeriodRules.PeriodRows(plan, "EUR"));
     }
 
-    // --- Mois du plan ---
+    [Fact]
+    public void PlanServed_NoVersionNoDates_NeverAnEmptyHeader()
+    {
+        var plan = new PrevCurrentPlan();
+
+        Assert.Equal("Plan en cours", PrevPeriodRules.PlanTitle(plan));
+        Assert.Equal("C'est le plan que l'appli suit en ce moment", PrevPeriodRules.PlanSubtitle(plan));
+    }
+
+    [Theory]
+    [InlineData(14, 4, "Prévue par le plan n° 4")]
+    [InlineData(14, 0, "Prévue par un plan plus récent")]
+    [InlineData(0, 0, "N'est plus suivie par ce plan")]
+    public void PeriodPill_ReplacedPeriod_SaysWhichPlanNowPlansIt(int planId, int version, string expected)
+    {
+        var period = new PrevPlanPeriod { followed = false, replacedBy = planId > 0 ? new PrevPlanVersionRef { planId = planId, version = version } : null };
+
+        Assert.Equal(expected, Plain(PrevPeriodRules.PeriodStatusText(period)));
+    }
+
+    // --- Mois du plan : une carte par mois (lot LISIBILITÉ F) ---
 
     [Fact]
-    public void Months_SortedByDate_PlannedActualSignedDelta_PeriodNameAndPlanVersion()
+    public void Months_SortedByDate_CardsWithActualToDateAndGapInWords()
     {
         var months = JsonConvert.DeserializeObject<PrevPlanMonths>(MonthsJson)!;
         var plan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PeriodsPlanJson)!;
@@ -334,26 +365,50 @@ public class PrevClairTests : IDisposable
         var rows = PrevPeriodRules.MonthRows(months, plan, "EUR");
 
         Assert.Equal(3, rows.Count);
-        Assert.Equal("Décembre 2026 · Hiver 2026-2027", rows[0].Title);
-        Assert.Equal("En cours", rows[0].StateText);
-        Assert.Equal("Ventes : prévu 2 000,00 € · réel 120,00 € · écart −30,00 €", Plain(rows[0].Lines[0]));
-        Assert.Equal("Marge : prévu 1 000,00 € · réel 60,00 € · écart +5,00 €", Plain(rows[0].Lines[1]));
-        Assert.Equal("environ 23 % de plus que l'an dernier", rows[0].Lines[^1]);
-        Assert.Contains("Plan v3", rows[0].NoteText);
-        Assert.Contains("Mois coupé : 19 jours sur 31", rows[0].NoteText);
+        var december = rows[0];
+        Assert.Equal("Décembre 2026", december.Title);
+        Assert.Equal("Hiver 2026-2027 · plan n° 3", Plain(december.SubTitle));
+        Assert.Equal("En cours", december.StateText);
+        Assert.Equal(PrevPeriodRules.CurrentBlue, december.StateColor);
+        Assert.True(december.HasActual);
+        Assert.False(december.HasPlannedText);
+        Assert.Equal(["Ventes", "Marge", "Achats"], december.Figures.Select(figure => figure.Label));
 
-        Assert.Equal("Mars 2027 · Printemps 2027", rows[1].Title);
+        // Prévu à ce jour déduit : réel − écart (120 − (−30) = 150).
+        var sales = december.Figures[0];
+        Assert.Equal("120,00 €", Plain(sales.ActualText));
+        Assert.Equal("Prévu à ce jour : 150,00 € (2 000,00 € pour le mois)", Plain(sales.PlannedText));
+        Assert.Equal("30,00 € de moins que prévu", Plain(sales.GapText));
+        Assert.False(sales.IsGood);
+
+        var margin = december.Figures[1];
+        Assert.Equal("Prévu à ce jour : 55,00 € (1 000,00 € pour le mois)", Plain(margin.PlannedText));
+        Assert.Equal("5,00 € de plus que prévu", Plain(margin.GapText));
+        Assert.True(margin.IsGood);
+
+        var purchases = december.Figures[2];
+        Assert.Equal("0,00 €", Plain(purchases.ActualText));
+        Assert.Equal("Comme prévu", purchases.GapText);
+        Assert.True(purchases.IsGood);
+
+        Assert.Equal("environ 23 % de plus que l'an dernier", december.VsLastYearText);
+        Assert.Equal("Le plan couvre 19 jours sur 31 ce mois-ci", december.NoteText);
+
+        Assert.Equal("Mars 2027", rows[1].Title);
+        Assert.Equal("Printemps 2027 · plan n° 5", Plain(rows[1].SubTitle));
         Assert.Equal("À venir", rows[1].StateText);
-        Assert.Equal("Ventes : prévu 3 000,00 €", Plain(rows[1].Lines[0]));
-        Assert.DoesNotContain(rows[1].Lines, line => line.Contains("réel") || line.Contains("an dernier"));
-        Assert.Contains("Plan v5", rows[1].NoteText);
+        Assert.False(rows[1].HasActual);
+        Assert.Empty(rows[1].Figures);
+        Assert.Equal("Prévu : ventes 3 000,00 € · marge 1 500,00 € · achats 500,00 €", Plain(rows[1].PlannedText));
+        Assert.False(rows[1].HasVsLastYear);
+        Assert.False(rows[1].HasNote);
 
-        Assert.Contains(PrevRules.CaveatText("EARLIER_PERIOD_REPLANNED"), rows[2].NoteText);
-        Assert.Single(rows[2].Lines);
+        Assert.Equal("Prévu : ventes 2 500,00 €", Plain(rows[2].PlannedText));
+        Assert.Equal(PrevRules.CaveatText("EARLIER_PERIOD_REPLANNED"), rows[2].NoteText);
     }
 
     [Fact]
-    public void Months_ClippedFreePlan_OnePlan_NoVersionNote()
+    public void Months_ClippedFreePlan_OnePlan_NoPlanNumber()
     {
         var months = JsonConvert.DeserializeObject<PrevPlanMonths>("""
             { "plans": [ { "id": 4, "version": 2, "scope": "free" } ],
@@ -361,8 +416,23 @@ public class PrevClairTests : IDisposable
             """)!;
 
         var row = Assert.Single(PrevPeriodRules.MonthRows(months, null, "EUR"));
-        Assert.Equal("Mois rogné aux limites de la période (ancien plan en mois)", row.NoteText);
+        Assert.Equal("Mois raccourci aux dates de la période", row.NoteText);
+        Assert.Equal(string.Empty, row.SubTitle);
         Assert.Empty(PrevPeriodRules.MonthRows(null, null, "EUR"));
+    }
+
+    [Fact]
+    public void Months_OldWordsAreGone()
+    {
+        var rows = PrevPeriodRules.MonthRows(JsonConvert.DeserializeObject<PrevPlanMonths>(MonthsJson)!, null, "EUR");
+        var plan = JsonConvert.DeserializeObject<PrevCurrentPlan>(PeriodsPlanJson)!;
+        var all = string.Join("\n", rows.SelectMany(row => new[] { row.Title, row.SubTitle, row.PlannedText, row.NoteText, row.VsLastYearText }
+                .Concat(row.Figures.SelectMany(figure => new[] { figure.PlannedText, figure.GapText }))))
+            + string.Join("\n", PrevPeriodRules.PeriodRows(plan, "EUR").Select(row => row.StatusText + row.CurrentText))
+            + PrevPeriodRules.PlanTitle(plan) + PrevPeriodRules.PlanSubtitle(plan);
+
+        foreach (var word in new[] { "Plan v", "Version ", "Mois coupé", "rogné", "Reprise par", "écart", "réel déjà engagé", "· suivi" })
+            Assert.DoesNotContain(word, all);
     }
 
     [Fact]

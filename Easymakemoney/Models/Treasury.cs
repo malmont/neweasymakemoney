@@ -291,7 +291,7 @@ namespace Easymakemoney.Models
             DateTime.TryParseExact(isoDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
         public static string Short(string? isoDate) =>
-            Parse(isoDate) is { } date ? date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : isoDate ?? string.Empty;
+            Parse(isoDate) is { } date ? FigureTexts.Day(date) : isoDate ?? string.Empty;
 
         public static string Iso(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }

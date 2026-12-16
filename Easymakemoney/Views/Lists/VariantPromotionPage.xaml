@@ -69,11 +69,11 @@
                     <Label Text="Début" Style="{StaticResource FormLabel}" />
                     <Label Grid.Column="1" Text="Fin (90 jours au plus)" Style="{StaticResource FormLabel}" />
                     <Border Grid.Row="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
-                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" MinimumDate="{Binding MinStartDate}" Format="dd/MM/yyyy" />
+                        <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding StartDate}" MinimumDate="{Binding MinStartDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
                         <handlers:BorderlessDatePicker Style="{StaticResource FormDate}" Date="{Binding EndDate}" MinimumDate="{Binding StartDate}"
-                                                       MaximumDate="{Binding MaxEndDate}" Format="dd/MM/yyyy" />
+                                                       MaximumDate="{Binding MaxEndDate}" Format="dd'/'MM'/'yyyy" />
                     </Border>
                 </Grid>
 

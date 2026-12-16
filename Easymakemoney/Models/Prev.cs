@@ -566,7 +566,7 @@ namespace Easymakemoney.Models
 
         public static string Day(string? iso) =>
             DateTime.TryParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                ? date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                ? FigureTexts.Day(date)
                 : iso ?? "?";
 
         /// <summary>
@@ -591,7 +591,7 @@ namespace Easymakemoney.Models
             if (date.Date < today.Date)
                 problems["date"] = "La date ne peut pas être passée.";
             else if (end is { } last && date.Date > last)
-                problems["date"] = $"La date doit être au plus tard le {last:dd/MM/yyyy}, fin du plan.";
+                problems["date"] = $"La date doit être au plus tard le {FigureTexts.Day(last)}, fin du plan.";
 
             if (problems.Count > 0)
                 return (null, problems);

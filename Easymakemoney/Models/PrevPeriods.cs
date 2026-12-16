@@ -183,7 +183,10 @@ namespace Easymakemoney.Models
         public string Text => string.Join("\n", Lines);
     }
 
-    /// <summary>Une période d'un plan servi, prête à l'écran « Mon plan ».</summary>
+    /// <summary>
+    /// Une période d'un plan servi, prête à l'écran « Mon plan » (lot LISIBILITÉ F) : une petite carte avec le nom, les dates, une
+    /// pastille (verte « Suivie par ce plan », grise sinon), les achats prévus et, pour la période en cours, ce que veut dire le budget.
+    /// </summary>
     public class PrevPlanPeriodRow
     {
         public string Title { get; set; } = string.Empty;
@@ -191,18 +194,85 @@ namespace Easymakemoney.Models
         public string StatusText { get; set; } = string.Empty;
         public bool IsFollowed { get; set; }
         public Color StatusColor => PrevRules.ColorOf(IsFollowed ? "green" : null);
+        public bool HasStatus => StatusText.Length > 0;
+
+        /// <summary>Une ligne par poste prévu : « Achats de stock prévus : 2 623,19 $ ».</summary>
         public string BudgetText { get; set; } = string.Empty;
+        public bool HasBudget => BudgetText.Length > 0;
+
+        /// <summary>« Période en cours : ce qui est déjà dépensé, plus ce que le plan prévoit jusqu'à la fin. » ; vide sinon.</summary>
+        public string CurrentText { get; set; } = string.Empty;
+        public bool HasCurrentText => CurrentText.Length > 0;
+
+        /// <summary>Mises en garde de la période.</summary>
         public string NoteText { get; set; } = string.Empty;
         public bool HasNote => NoteText.Length > 0;
     }
 
-    /// <summary>Un mois du plan, prêt à l'écran : prévu, réel, écart écrits avec leur signe.</summary>
+    /// <summary>
+    /// Un chiffre d'un mois commencé (lot LISIBILITÉ F) : le réel en gros, le prévu à ce jour en petit, puis une phrase colorée qui dit
+    /// l'écart en mots. Pour les ventes et la marge, plus = bien (vert) ; pour les achats, plus = attention (orange).
+    /// </summary>
+    public class PrevMonthFigureRow
+    {
+        public string Label { get; set; } = string.Empty;
+
+        /// <summary>Le réel, en gros (« 3 970,00 $ »).</summary>
+        public string ActualText { get; set; } = string.Empty;
+
+        /// <summary>« Prévu à ce jour : 109,05 $ (740,00 $ pour le mois) ».</summary>
+        public string PlannedText { get; set; } = string.Empty;
+        public bool HasPlanned => PlannedText.Length > 0;
+
+        /// <summary>« 3 860,95 $ de plus que prévu », « … de moins que prévu » ou « Comme prévu » ; vide sans écart servi.</summary>
+        public string GapText { get; set; } = string.Empty;
+        public bool HasGap => GapText.Length > 0;
+
+        /// <summary>Vrai quand l'écart va dans le bon sens pour ce poste (vert), faux quand il faut y regarder (orange).</summary>
+        public bool IsGood { get; set; }
+        public Color GapColor => PrevRules.ColorOf(IsGood ? "green" : "orange");
+
+        /// <summary>✓ ou ! devant la phrase : jamais la couleur seule.</summary>
+        public string GapSymbol => HasGap ? PrevRules.ColorSymbol(IsGood ? "green" : "orange") : string.Empty;
+    }
+
+    /// <summary>
+    /// Un mois du plan, prêt à l'écran (lot LISIBILITÉ F) : une carte avec le mois, une pastille d'état, la période et le plan en petit ;
+    /// un mois commencé montre ses trois chiffres (réel, prévu à ce jour, écart en mots), un mois à venir une ligne compacte du prévu.
+    /// </summary>
     public class PrevPlanMonthRow
     {
+        /// <summary>« Décembre 2026 ».</summary>
         public string Title { get; set; } = string.Empty;
-        public string StateText { get; set; } = string.Empty;
-        public List<string> Lines { get; set; } = new();
-        public string Text => string.Join("\n", Lines);
+
+        /// <summary>« Hiver 2026-2027 · plan n° 2 » (le plan seulement quand il y en a plusieurs).</summary>
+        public string SubTitle { get; set; } = string.Empty;
+        public bool HasSubTitle => SubTitle.Length > 0;
+
+        /// <summary>past, current ou future (servi).</summary>
+        public string? State { get; set; }
+        public string StateText => PrevPeriodRules.MonthStateText(State);
+        public bool HasState => StateText.Length > 0;
+
+        /// <summary>Pastille : bleue en cours, grise terminé, neutre à venir.</summary>
+        public Color StateColor => PrevPeriodRules.MonthStateColor(State);
+        public Color StateStroke => State == "future" ? PrevPeriodRules.NeutralStroke : StateColor;
+
+        /// <summary>Réel servi : le mois a commencé, ses chiffres sont montrés un par un.</summary>
+        public bool HasActual { get; set; }
+        public bool IsPlannedOnly => !HasActual;
+
+        public List<PrevMonthFigureRow> Figures { get; set; } = new();
+
+        /// <summary>Mois sans réel : « Prévu : ventes 251,00 $ · marge 98,55 $ · achats 152,45 $ ».</summary>
+        public string PlannedText { get; set; } = string.Empty;
+        public bool HasPlannedText => IsPlannedOnly && PlannedText.Length > 0;
+
+        /// <summary>Comparaison à l'an dernier rédigée en amont, montrée telle quelle.</summary>
+        public string VsLastYearText { get; set; } = string.Empty;
+        public bool HasVsLastYear => VsLastYearText.Length > 0;
+
+        /// <summary>Notes en petit gris : jours couverts, mois raccourci, mises en garde.</summary>
         public string NoteText { get; set; } = string.Empty;
         public bool HasNote => NoteText.Length > 0;
     }
@@ -307,7 +377,7 @@ namespace Easymakemoney.Models
             var start = PlanStart(range[0], plannable?.today)!.Value;
             var end = Date(range[^1].to)!.Value;
             var months = CalendarMonths(start, end);
-            return $"Du {start:dd/MM/yyyy} au {end:dd/MM/yyyy} · {months} mois du calendrier";
+            return $"Du {FigureTexts.Day(start)} au {FigureTexts.Day(end)} · {months} mois du calendrier";
         }
 
         /// <summary>Aperçu avant le calcul : les périodes de la plage qui ont déjà un plan suivi (le calcul rend replaces, qui fait foi).</summary>
@@ -406,6 +476,34 @@ namespace Easymakemoney.Models
         private static string Dates(PrevPeriodRef period) =>
             period.from == null || period.to == null ? string.Empty : PrevRules.Range(period.from, period.to);
 
+        /// <summary>Libellé d'un poste prévu, accordé : « Achats de stock prévus », « Publicité prévue ».</summary>
+        public static string PlannedLabel(string? category) => category switch
+        {
+            "purchases" => "Achats de stock prévus",
+            "trip" => "Voyage d'achat prévu",
+            "advertising" => "Publicité prévue",
+            "other" => "Autres dépenses prévues",
+            _ => $"{PrevRules.CategoryLabel(category)} (prévu)",
+        };
+
+        /// <summary>Une ligne par poste prévu (« Achats de stock prévus : 2 623,19 $ ») ; « Aucune dépense prévue » sinon.</summary>
+        public static string BudgetLines(PrevPlanBudget budget)
+        {
+            var lines = PrevRules.Categories
+                .Where(category => budget.planned.TryGetValue(category, out var value) && value > 0)
+                .Select(category => $"{PlannedLabel(category)} : {SiteCurrency.FormatCents(budget.planned[category], null, budget.Currency)}")
+                .ToList();
+            return lines.Count > 0 ? string.Join("\n", lines) : "Aucune dépense prévue";
+        }
+
+        /// <summary>Pastille d'une période : « Suivie par ce plan », « Prévue par le plan n° 4 », ou plus suivie.</summary>
+        public static string PeriodStatusText(PrevPlanPeriod period) =>
+            period.followed
+                ? "Suivie par ce plan"
+                : period.replacedBy is { planId: > 0 } by
+                    ? by.version > 0 ? $"Prévue par le {FigureTexts.PlanNumber(by.version)}" : "Prévue par un plan plus récent"
+                    : "N'est plus suivie par ce plan";
+
         /// <summary>Périodes d'un plan servi, avec leur état et leurs budgets ; un plan libre (sans périodes) garde ses budgets par dates.</summary>
         public static List<PrevPlanPeriodRow> PeriodRows(PrevCurrentPlan plan, string? currency)
         {
@@ -420,9 +518,9 @@ namespace Easymakemoney.Models
                 {
                     Title = FigureTexts.GeneratedPeriodName(budget.periodKey) ?? budget.periodKey ?? budget.DatesText,
                     DatesText = budget.DatesText,
-                    StatusText = budget.IsCurrent ? "En cours : réel déjà engagé + plan" : string.Empty,
                     IsFollowed = true,
-                    BudgetText = budget.LinesText,
+                    BudgetText = BudgetLines(budget),
+                    CurrentText = budget.IsCurrent ? FigureTexts.CurrentPeriodBudget : string.Empty,
                 }).ToList();
             }
 
@@ -430,19 +528,15 @@ namespace Easymakemoney.Models
             {
                 var budget = budgets.FirstOrDefault(item => item.periodId == period.id);
                 var notes = (period.caveats ?? new()).Where(code => !string.IsNullOrWhiteSpace(code)).Distinct().Select(PrevRules.CaveatText).ToList();
-                if (budget?.IsCurrent == true)
-                    notes.Insert(0, "En cours : réel déjà engagé + plan.");
+                var shown = period.followed && budget != null;
                 return new PrevPlanPeriodRow
                 {
                     Title = period.Label,
                     DatesText = Dates(period),
                     IsFollowed = period.followed,
-                    StatusText = period.followed
-                        ? "Suivie par ce plan"
-                        : period.replacedBy is { planId: > 0 } by
-                            ? $"Reprise par {(by.version > 0 ? $"la v{by.version}" : "un plan plus récent")}"
-                            : "N'est plus suivie par ce plan",
-                    BudgetText = period.followed && budget != null ? budget.LinesText : string.Empty,
+                    StatusText = PeriodStatusText(period),
+                    BudgetText = shown ? BudgetLines(budget!) : string.Empty,
+                    CurrentText = shown && budget!.IsCurrent ? FigureTexts.CurrentPeriodBudget : string.Empty,
                     NoteText = string.Join("\n", notes),
                 };
             }).ToList();
@@ -456,6 +550,20 @@ namespace Easymakemoney.Models
             _ => string.Empty,
         };
 
+        /// <summary>Bleu « en cours » (même bleu que les informations de la caisse).</summary>
+        public static readonly Color CurrentBlue = Color.FromArgb("#1D4ED8");
+
+        /// <summary>Pastille neutre d'un mois à venir : texte secondaire, bord clair (UiTextSecondary, UiBorder).</summary>
+        public static readonly Color NeutralText = Color.FromArgb("#475569");
+        public static readonly Color NeutralStroke = Color.FromArgb("#E2E8F0");
+
+        public static Color MonthStateColor(string? state) => state switch
+        {
+            "current" => CurrentBlue,
+            "future" => NeutralText,
+            _ => PrevRules.ColorOf(null),
+        };
+
         /// <summary>Écart écrit avec son signe : « +120,00 € », « −80,00 € », « 0,00 € ».</summary>
         public static string Signed(long cents, string? currency)
         {
@@ -464,23 +572,43 @@ namespace Easymakemoney.Models
         }
 
         /// <summary>
-        /// « Ventes : prévu X · réel Y · écart Z ». Lot LISIBILITÉ C : l'écart compare au prévu À CE JOUR ; quand le serveur le sert
-        /// (toDate), il est écrit en premier, le prévu du mois entre parenthèses (« Prévu à ce jour X (Y pour le mois) »).
+        /// Un chiffre d'un mois commencé : le réel en gros ; dessous, le prévu À CE JOUR (servi, sinon réel − écart : l'écart servi compare
+        /// déjà au prévu à ce jour) avec le prévu du mois entre parenthèses ; puis l'écart en mots, coloré selon le poste. Sans écart servi
+        /// ni prévu à ce jour, seul le prévu du mois est écrit, et aucune phrase d'écart : jamais un écart à côté d'un prévu d'une autre base.
         /// </summary>
-        private static string? FigureLine(string label, long? planned, long? actual, long? delta, bool hasActual, string? currency, long? toDate = null)
+        public static PrevMonthFigureRow? Figure(string label, long? planned, long? actual, long? delta, long? toDate, bool moreIsGood, string? currency)
         {
             if (planned == null && actual == null)
                 return null;
+            string Money(long cents) => SiteCurrency.FormatCents(cents, null, currency);
+
+            var row = new PrevMonthFigureRow { Label = label, ActualText = actual is { } a ? Money(a) : "—" };
+            var sofar = toDate ?? (actual is { } real && delta is { } gap ? real - gap : (long?)null);
+            row.PlannedText = sofar is { } s
+                ? planned is { } month ? FigureTexts.PlannedToDate(Money(s), Money(month)) : FigureTexts.PlannedToDateOnly(Money(s))
+                : planned is { } whole ? FigureTexts.PlannedForMonth(Money(whole)) : string.Empty;
+
+            if (actual != null && delta is { } d)
+            {
+                row.GapText = d > 0 ? FigureTexts.MoreThanPlanned(Money(d)) : d < 0 ? FigureTexts.LessThanPlanned(Money(-d)) : FigureTexts.AsPlanned;
+                row.IsGood = d == 0 || (d > 0) == moreIsGood;
+            }
+            return row;
+        }
+
+        /// <summary>« Prévu : ventes 251,00 $ · marge 98,55 $ · achats 152,45 $ » ; vide sans prévu.</summary>
+        public static string PlannedOnlyText(PrevMonthFigures? planned, string? currency)
+        {
             var parts = new List<string>();
-            if (hasActual && toDate is { } t && planned is { } month)
-                parts.Add(FigureTexts.PlannedToDate(SiteCurrency.FormatCents(t, null, currency), SiteCurrency.FormatCents(month, null, currency)));
-            else if (planned is { } p)
-                parts.Add($"prévu {SiteCurrency.FormatCents(p, null, currency)}");
-            if (hasActual && actual is { } a)
-                parts.Add($"réel {SiteCurrency.FormatCents(a, null, currency)}");
-            if (hasActual && delta is { } d)
-                parts.Add($"écart {Signed(d, currency)}");
-            return $"{label} : {string.Join(" · ", parts)}";
+            void Add(string word, long? cents)
+            {
+                if (cents is { } value)
+                    parts.Add($"{word} {SiteCurrency.FormatCents(value, null, currency)}");
+            }
+            Add("ventes", planned?.sales);
+            Add("marge", planned?.grossMargin);
+            Add("achats", planned?.purchases);
+            return parts.Count == 0 ? string.Empty : $"Prévu : {string.Join(" · ", parts)}";
         }
 
         /// <summary>Mois des plans suivis, triés par date ; un mois illisible (sans dates) est écarté.</summary>
@@ -498,41 +626,50 @@ namespace Easymakemoney.Models
             {
                 var start = Date(month.from)!.Value;
                 var title = CultureInfo.GetCultureInfo("fr-FR").TextInfo.ToTitleCase(start.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR")));
+
+                var under = new List<string>();
                 if (names.TryGetValue(month.periodId, out var name))
-                    title += $" · {name}";
+                    under.Add(name);
                 else if (!string.IsNullOrWhiteSpace(month.periodName))
-                    title += $" · {month.periodName.Trim()}";
+                    under.Add(month.periodName.Trim());
                 else if (FigureTexts.GeneratedPeriodName(month.period) is { } generated)
-                    title += $" · {generated}";
+                    under.Add(generated);
+                // Le plan du mois, seulement quand plusieurs plans se partagent les mois (comme l'ancienne note « Plan vN »).
+                if (severalPlans && month.version > 0)
+                    under.Add(FigureTexts.PlanNumber(month.version));
 
                 var hasActual = month.actual != null;
-                var planned = month.planned ?? new PrevMonthFigures();
-                var actual = month.actual ?? new PrevMonthFigures();
-                var delta = month.delta ?? new PrevMonthFigures();
-                var toDate = month.plannedToDate ?? new PrevMonthFigures();
-                var lines = new[]
+                var figures = new List<PrevMonthFigureRow>();
+                if (hasActual)
                 {
-                    FigureLine("Ventes", planned.sales, actual.sales, delta.sales, hasActual, currency, toDate.sales),
-                    FigureLine("Marge", planned.grossMargin, actual.grossMargin, delta.grossMargin, hasActual, currency, toDate.grossMargin),
-                    FigureLine("Achats", planned.purchases, actual.purchases, delta.purchases, hasActual, currency, toDate.purchases),
-                }.Where(line => line != null).Select(line => line!).ToList();
-                if (month.vsLastYear?.ShownText is { } vs)
-                    lines.Add(vs);
+                    var planned = month.planned ?? new PrevMonthFigures();
+                    var actual = month.actual!;
+                    var delta = month.delta ?? new PrevMonthFigures();
+                    var toDate = month.plannedToDate ?? new PrevMonthFigures();
+                    figures = new[]
+                    {
+                        Figure("Ventes", planned.sales, actual.sales, delta.sales, toDate.sales, moreIsGood: true, currency),
+                        Figure("Marge", planned.grossMargin, actual.grossMargin, delta.grossMargin, toDate.grossMargin, moreIsGood: true, currency),
+                        Figure("Achats", planned.purchases, actual.purchases, delta.purchases, toDate.purchases, moreIsGood: false, currency),
+                    }.Where(row => row != null).Select(row => row!).ToList();
+                }
 
                 var notes = new List<string>();
-                if (severalPlans && month.version > 0)
-                    notes.Add($"Plan v{month.version}");
                 if (month.partial && month.days is { } days && month.fullDays is { } full)
-                    notes.Add($"Mois coupé : {days} jours sur {full}");
+                    notes.Add(FigureTexts.PlanCoversDays(days, full));
                 if (month.clipped)
-                    notes.Add("Mois rogné aux limites de la période (ancien plan en mois)");
+                    notes.Add(FigureTexts.MonthClipped);
                 notes.AddRange((month.caveats ?? new()).Where(code => !string.IsNullOrWhiteSpace(code)).Distinct().Select(PrevRules.CaveatText));
 
                 return new PrevPlanMonthRow
                 {
                     Title = title,
-                    StateText = MonthStateText(month.state),
-                    Lines = lines,
+                    SubTitle = string.Join(" · ", under),
+                    State = month.state,
+                    HasActual = hasActual,
+                    Figures = figures,
+                    PlannedText = hasActual ? string.Empty : PlannedOnlyText(month.planned, currency),
+                    VsLastYearText = hasActual ? month.vsLastYear?.ShownText ?? string.Empty : string.Empty,
                     NoteText = string.Join("\n", notes),
                 };
             }).ToList();
@@ -550,26 +687,27 @@ namespace Easymakemoney.Models
             return days.Count == 0 ? null : days.Max().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>« Plan en cours du 13/12/2026 au 31/08/2027, validé le 03/12/2026 » ; la date de validation est omise si absente.</summary>
-        public static string PlanSentence(PrevCurrentPlan plan)
+        /// <summary>« Plan n° 2, validé le 13/12/2026 » ; la date de validation est omise si absente, le numéro s'il manque.</summary>
+        public static string PlanTitle(PrevCurrentPlan plan)
         {
-            var text = $"Plan en cours du {PrevRules.Range(plan.from, plan.to)}";
+            var text = plan.version > 0 ? $"Plan n°{FigureTexts.Nbsp}{plan.version}" : "Plan en cours";
             var validated = plan.validatedAt is { Length: >= 10 } at && Date(at[..10]) is { } day ? day : (DateTime?)null;
-            return validated is { } date ? $"{text}, validé le {date:dd/MM/yyyy}" : text;
+            return validated is { } date ? $"{text}, validé le {FigureTexts.Day(date)}" : text;
         }
 
-        /// <summary>État du plan servi : version, suivi ou non, et sa portée.</summary>
-        public static string PlanStateText(PrevCurrentPlan plan)
+        /// <summary>
+        /// « Du 13/12/2026 au 31/05/2027 · c'est le plan que l'appli suit en ce moment », ou « … · remplacé par un plan plus récent »
+        /// quand il n'est plus suivi.
+        /// </summary>
+        public static string PlanSubtitle(PrevCurrentPlan plan)
         {
-            var parts = new List<string>();
-            if (plan.version > 0)
-                parts.Add($"Version {plan.version}");
-            parts.Add(plan.followed == false ? "n'est plus suivi" : "suivi");
-            if (plan.scope == "free")
-                parts.Add("ancien plan en mois, fait avant le choix par périodes");
-            var text = string.Join(" · ", parts);
-            return char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+            var state = plan.followed == false ? "remplacé par un plan plus récent" : "c'est le plan que l'appli suit en ce moment";
+            return plan.from == null || plan.to == null ? char.ToUpper(state[0], CultureInfo.InvariantCulture) + state[1..] : $"Du {PrevRules.Range(plan.from, plan.to)} · {state}";
         }
+
+        /// <summary>Ancien plan en mois : une phrase ; vide pour un plan par périodes.</summary>
+        public static string PlanScopeText(PrevCurrentPlan plan) =>
+            plan.scope == "free" ? "Ancien plan en mois, fait avant le choix par périodes." : string.Empty;
 
         /// <summary>
         /// Lignes d'impact de « Puis-je dépenser ? », dans l'ordre servi, libellé du serveur ; un genre inconnu est écarté, une valeur
@@ -616,7 +754,7 @@ namespace Easymakemoney.Models
                         if (impact.before is { } low && impact.after is { } lowAfter)
                             lines.Add($"Plus bas avant {Money(low)} → après {Money(lowAfter)}");
                         if (Date(impact.date) is { } day)
-                            lines.Add($"Le {day:dd/MM/yyyy}");
+                            lines.Add($"Le {FigureTexts.Day(day)}");
                         Add("Seuil d'alerte", impact.threshold);
                         if (impact.below)
                             lines.Add("Sous le seuil d'alerte");

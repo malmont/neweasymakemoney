@@ -65,7 +65,7 @@
                 <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
                     <handlers:BorderlessDatePicker Style="{StaticResource FormDate}"
                                                    Date="{Binding CommandForm.Date, Mode=TwoWay}"
-                                                   Format="dd/MM/yyyy" />
+                                                   Format="dd'/'MM'/'yyyy" />
                 </Border>
             </VerticalStackLayout>
             <VerticalStackLayout Spacing="6">

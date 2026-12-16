@@ -7,7 +7,7 @@ public class IsoDateConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is string text && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
-            ? date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            ? Utilities.FigureTexts.Day(date.DateTime)
             : string.Empty;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
