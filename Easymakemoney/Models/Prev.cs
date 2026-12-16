@@ -218,6 +218,17 @@ namespace Easymakemoney.Models
         public string? status { get; set; }
         public string? color { get; set; }
         public bool early { get; set; }
+
+        /// <summary>
+        /// Lot TABLEAU-PERIODE (serveur PROJ-PRUDENTE) : "pace" ou "plan" (réel à ce jour + prévu restant du plan). Lu à part par
+        /// <see cref="PrevRules.ReadDashboardPlan"/> : une forme inattendue est ignorée sans emporter le suivi.
+        /// </summary>
+        [JsonIgnore]
+        public string? ProjectionBasis { get; set; }
+
+        /// <summary>Lot TABLEAU-PERIODE (serveur RESULTAT-OUVERT) : premier jour compté du résultat à date (AAAA-MM-JJ) ; null sinon.</summary>
+        [JsonIgnore]
+        public string? Since { get; set; }
     }
 
     /// <summary>Plan suivi (GET gestion/prev/plans/current). validatedBy (un courriel) n'est jamais lu ni affiché.</summary>
@@ -434,6 +445,14 @@ namespace Easymakemoney.Models
 
             tracking.lines = (tracking.lines ?? new()).Where(line => line != null).ToList();
             tracking.caveats = (tracking.caveats ?? new()).Where(code => !string.IsNullOrWhiteSpace(code)).ToList();
+            if (tracking.profitability != null && value["profitability"] is JObject profitability)
+            {
+                tracking.profitability.ProjectionBasis = Text(profitability["projectionBasis"]);
+                tracking.profitability.Since = Text(profitability["since"]) is { } since
+                    && DateTime.TryParseExact(since, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+                        ? since
+                        : null;
+            }
             if (value["badges"] is JObject badges)
             {
                 foreach (var key in BadgeKeys)
@@ -500,6 +519,24 @@ namespace Easymakemoney.Models
             _ => "Rien à suivre pour l'instant.",
         };
 
+        /// <summary>Lot TABLEAU-PERIODE (serveur PROJ-PRUDENTE) : projection prudente, réel à ce jour + prévu restant du plan.</summary>
+        public const string ProjectionFromPlan = "PROJECTION_FROM_PLAN";
+
+        public const string ProjectionFromPlanText = "Projection prudente : le réel à ce jour plus ce que le plan prévoit pour la suite.";
+
+        /// <summary>La projection vient du plan (projectionBasis "plan", ou la mise en garde PROJECTION_FROM_PLAN).</summary>
+        public static bool IsProjectionFromPlan(PrevTracking tracking) =>
+            tracking.profitability?.ProjectionBasis == "plan" || tracking.caveats.Contains(ProjectionFromPlan);
+
+        /// <summary>
+        /// Titre de la carte des ventes : le libellé de la pastille des ventes quand le serveur le donne (le même mot qu'en haut du
+        /// tableau de bord, lot TABLEAU-PERIODE), sinon l'état traduit comme avant.
+        /// </summary>
+        public static string SalesTitle(PrevTracking tracking) =>
+            tracking.Badge("sales") is { label: { } label } && !string.IsNullOrWhiteSpace(label)
+                ? $"Ventes : {label.Trim()}"
+                : SalesStatusText(tracking.sales?.status);
+
         public static string SalesStatusText(string? status) => status switch
         {
             "on_track" => "Ventes dans le rythme du plan",
@@ -561,6 +598,7 @@ namespace Easymakemoney.Models
             "PERIOD_HAS_OWN_PLAN" => "Cette période garde son propre plan.",
             "NO_LAST_YEAR" => "Pas de chiffres l'an dernier pour comparer.",
             "LAST_YEAR_TOO_SMALL" => "Les ventes de l'an dernier sont trop faibles pour une comparaison utile.",
+            ProjectionFromPlan => ProjectionFromPlanText,
             _ => "Remarque de l'application sur ce calcul.",
         };
 

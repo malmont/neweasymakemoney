@@ -81,6 +81,7 @@
             <VerticalStackLayout Spacing="4">
                 <Label Text="{Binding ProfitabilityTitle}" FontFamily="InterBold" FontSize="15" TextColor="{Binding ProfitabilityColor}" />
                 <Label Text="{Binding ProfitabilityText}" Style="{StaticResource UiBody}" FontSize="13" />
+                <Label Text="{Binding ProjectionNoteText}" IsVisible="{Binding HasProjectionNote}" Style="{StaticResource UiBody}" FontSize="12" />
             </VerticalStackLayout>
         </components:UiCard>
 

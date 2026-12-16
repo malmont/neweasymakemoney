@@ -86,6 +86,12 @@ namespace Easymakemoney.ViewModels.Dashboard
         [ObservableProperty]
         private bool _isEarly;
 
+        /// <summary>Lot TABLEAU-PERIODE : ligne « Projection prudente… » sous la rentabilité quand la projection vient du plan.</summary>
+        [ObservableProperty]
+        private bool _hasProjectionNote;
+
+        public string ProjectionNoteText => PrevRules.ProjectionFromPlanText;
+
         [ObservableProperty]
         private bool _hasCaveats;
 
@@ -109,6 +115,7 @@ namespace Easymakemoney.ViewModels.Dashboard
                 OverallSymbol = string.Empty;
                 SalesTitle = SalesText = ProfitabilityTitle = ProfitabilityText = string.Empty;
                 IsEarly = false;
+                HasProjectionNote = false;
                 return;
             }
 
@@ -137,8 +144,10 @@ namespace Easymakemoney.ViewModels.Dashboard
             HasOthers = OtherLines.Count > 0 || HasUnspentOthers;
 
             var sales = tracking.sales;
-            SalesTitle = PrevRules.SalesStatusText(sales?.status);
-            SalesColor = PrevRules.ColorOf(sales?.color);
+            SalesTitle = PrevRules.SalesTitle(tracking);
+            SalesColor = tracking.Badge("sales") is { label: { } salesLabel } && !string.IsNullOrWhiteSpace(salesLabel)
+                ? tracking.Badge("sales")!.StateColor
+                : PrevRules.ColorOf(sales?.color);
             SalesText = sales == null
                 ? string.Empty
                 : $"Attendu à ce jour {SiteCurrency.FormatCents(sales.expected, null, currency)} · réel {SiteCurrency.FormatCents(sales.actual, null, currency)}"
@@ -149,14 +158,17 @@ namespace Easymakemoney.ViewModels.Dashboard
             ProfitabilityColor = PrevRules.ColorOf(profit?.color);
             ProfitabilityText = profit == null
                 ? string.Empty
-                : $"Résultat à ce jour {SiteCurrency.FormatCents(profit.resultToDate, null, currency)} · projeté {SiteCurrency.FormatCents(profit.projectedResult, null, currency)}"
+                : $"{ResultToDateTitle(profit)} {SiteCurrency.FormatCents(profit.resultToDate, null, currency)} · projeté {SiteCurrency.FormatCents(profit.projectedResult, null, currency)}"
                   + $" · point mort {(profit.breakEvenSales is { } breakEven ? SiteCurrency.FormatCents(breakEven, null, currency) : "non calculable")}";
 
             IsEarly = sales?.early == true || profit?.early == true;
+            HasProjectionNote = profit != null && PrevRules.IsProjectionFromPlan(tracking);
 
             foreach (var code in tracking.caveats.Distinct())
             {
                 if (code == "EARLY_IN_PERIOD" && IsEarly)
+                    continue;
+                if (code == PrevRules.ProjectionFromPlan && HasProjectionNote)
                     continue;
                 Caveats.Add(PrevRules.CaveatText(code));
             }
@@ -182,6 +194,10 @@ namespace Easymakemoney.ViewModels.Dashboard
             }
             return string.Join(" · ", parts);
         }
+
+        /// <summary>« Résultat depuis le début du plan (13/12/2026) » quand le serveur donne le premier jour compté, sinon « Résultat à ce jour ».</summary>
+        public static string ResultToDateTitle(PrevProfitability profit) =>
+            profit.Since is { } since ? $"Résultat depuis le début du plan ({PrevRules.Day(since)})" : "Résultat à ce jour";
 
         private static string Percent(double ratio)
         {

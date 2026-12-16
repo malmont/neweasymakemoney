@@ -211,7 +211,8 @@ public class PrevDashboardPlanTests : IDisposable
         Assert.Empty(followUp.OtherLines);
         Assert.True(followUp.HasOthers);
         Assert.Equal("Non prévus par le plan : voyage d'achat (rien dépensé).", followUp.UnspentOtherText);
-        Assert.Equal("Ventes très en retard sur le plan", followUp.SalesTitle);
+        // Lot TABLEAU-PERIODE : le mot de la pastille des ventes (« En retard »), le même qu'en haut du tableau de bord.
+        Assert.Equal("Ventes : En retard", followUp.SalesTitle);
         Assert.Contains("-100\u00A0%", followUp.SalesText);
         Assert.Equal("Sous le point mort : pas encore rentable à ce rythme", followUp.ProfitabilityTitle);
         Assert.True(followUp.IsEarly);
