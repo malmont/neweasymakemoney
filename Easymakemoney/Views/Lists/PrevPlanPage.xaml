@@ -80,6 +80,9 @@
                     </Grid>
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
+                    <!-- « En bref » : deux ou trois phrases du serveur, avant la carte du plan ; caché sans phrase -->
+                    <components:EnBrefView Summary="{Binding Summary}" />
+
                     <!-- 1. Mon plan : le plan suivi, puis une carte par période et une carte par mois (lot LISIBILITÉ F) -->
                     <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding IsLoaded}">
                         <VerticalStackLayout Spacing="6">

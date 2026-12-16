@@ -86,6 +86,9 @@ namespace Easymakemoney.Models
         public List<PrevPlanMonthsPlan>? plans { get; set; }
         public string? today { get; set; }
         public List<PrevPlanMonth>? months { get; set; }
+
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
     }
 
     public class PrevPlanMonthsPlan

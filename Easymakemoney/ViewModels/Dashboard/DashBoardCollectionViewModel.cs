@@ -216,6 +216,10 @@ namespace Easymakemoney.ViewModels.Dashboard
         [ObservableProperty]
         private PrevTracking? planTracking;
 
+        /// <summary>« En bref » en tête de l'écran (clé « summary » du bloc « plan ») ; null = rien d'affiché.</summary>
+        [ObservableProperty]
+        private PrevSummary? planSummary;
+
         private bool HasFixedCosts => PeriodResult?.HasFixedCosts == true;
 
         /// <summary>Pastille du compteur affiché sous ce titre (voir PrevRules.DashboardCounter) ; null sans pastille.</summary>
@@ -250,6 +254,7 @@ namespace Easymakemoney.ViewModels.Dashboard
         private void ApplyPlan(Newtonsoft.Json.Linq.JToken? plan)
         {
             var tracking = PrevRules.ReadDashboardPlan(plan);
+            PlanSummary = SummaryRules.Read((plan as Newtonsoft.Json.Linq.JObject)?["summary"]);
             PlanTracking = tracking?.HasTracking == true ? tracking : null;
             PlanFollowUp.Apply(PlanTracking, SiteCurrency.CurrentCurrency);
         }

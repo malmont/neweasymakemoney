@@ -38,6 +38,9 @@
 
         <ScrollView x:Name="PageScroll" Grid.Row="2">
             <VerticalStackLayout Padding="16" Spacing="12">
+                <!-- « En bref » : deux ou trois phrases du serveur, avant tout chiffre ; caché sans phrase -->
+                <components:EnBrefView Summary="{Binding PlanSummary}" />
+
                 <VerticalStackLayout IsVisible="{Binding IsClosedVisible}" Spacing="8">
                     <Button Text="{Binding BudgetButtonText}"
                             IsVisible="{Binding IsTopBudgetButtonShown}"

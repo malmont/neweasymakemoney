@@ -241,6 +241,9 @@ namespace Easymakemoney.Models
         public string? scope { get; set; }
 
         public List<PrevPlanPeriod>? periods { get; set; }
+
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
     }
 
     public class PrevPending

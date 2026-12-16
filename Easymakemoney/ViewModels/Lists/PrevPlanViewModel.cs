@@ -63,6 +63,13 @@ namespace Easymakemoney.ViewModels.Lists
 
         public bool HasPlan => CurrentPlan != null;
 
+        /// <summary>
+        /// « En bref » en tête de « Mon plan » : clé « summary » des réponses déjà lues (mois du plan, sinon plan suivi) ;
+        /// null = rien d'affiché.
+        /// </summary>
+        [ObservableProperty]
+        private PrevSummary? _summary;
+
         /// <summary>Lecture faite, aucun plan en cours : on renvoie à « Nouveau plan ».</summary>
         public bool HasNoPlan => IsLoaded && !HasPlan;
 
@@ -238,6 +245,7 @@ namespace Easymakemoney.ViewModels.Lists
             PlanPeriods.Clear();
             Months.Clear();
             CurrentPlan = plan;
+            Summary = plan == null ? null : months?.summary ?? plan.summary;
             _lastPlannedDay = PrevPeriodRules.LastPlannedDay(plan, months);
             if (plan == null)
             {
