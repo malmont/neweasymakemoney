@@ -33,7 +33,7 @@ public class CampaignServiceTests
         await service.UpdateAsync(7, body);
         await service.DeleteAsync(7);
 
-        Assert.Equal(new[] { "gestion/campagnes/7", "gestion/campagnes/7/rentabilite" }, http.RequestedUrls);
+        Assert.Equal(new[] { "gestion/campagnes/7", "gestion/campagnes/7/rentabilite?locale=fr" }, http.RequestedUrls);
         Assert.Equal(new[] { "gestion/campagnes", "gestion/campagnes/7" }, http.PostedAuthData.Select(p => p.Url));
         Assert.Same(body, http.PostedAuthData[0].Data);
         Assert.Equal("gestion/campagnes/7", Assert.Single(http.DeletedUrls));

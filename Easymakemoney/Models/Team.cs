@@ -333,12 +333,16 @@ namespace Easymakemoney.Models
         public DateTime? To { get; init; }
         public List<TimesheetMember> Members { get; init; } = new();
 
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas ou sous une forme inattendue.</summary>
+        public PrevSummary? Summary { get; init; }
+
         public static TeamTimesheets Read(JToken? json) => json is JObject root
             ? new TeamTimesheets
             {
                 From = TeamTime.Day(root["from"]),
                 To = TeamTime.Day(root["to"]),
                 Members = (root["members"] as JArray)?.OfType<JObject>().Select(TimesheetMember.Read).ToList() ?? new List<TimesheetMember>(),
+                Summary = SummaryRules.Read(root["summary"]),
             }
             : new TeamTimesheets();
 

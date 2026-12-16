@@ -24,6 +24,9 @@ namespace Easymakemoney.Models
         public YearFinished? finished { get; set; }
         public List<StatsCaveat> caveats { get; set; } = new();
 
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas, en mode « Toutes les boutiques » ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
+
         public bool IsFinished => status == "finished";
         public string Label => fiscalYear?.label ?? year.ToString(CultureInfo.InvariantCulture);
         public string StatusText => IsFinished ? "Exercice terminé" : "Exercice en cours";

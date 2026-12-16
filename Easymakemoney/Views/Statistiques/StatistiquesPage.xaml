@@ -110,6 +110,9 @@
                     <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{DynamicResource ThemePrimary}" HeightRequest="20" WidthRequest="20" />
                 </Grid>
 
+                <!-- « En bref » : deux ou trois phrases du serveur, avant les chiffres ; caché sans phrase -->
+                <components:EnBrefView Summary="{Binding Summary}" />
+
                 <!-- Indicateurs -->
                 <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding CardRows}">
                     <BindableLayout.ItemTemplate>

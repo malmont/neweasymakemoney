@@ -31,6 +31,9 @@
                 <Button Text="Actualiser" Command="{Binding RefreshCommand}" HorizontalOptions="End" HeightRequest="36" CornerRadius="10" Padding="10,0" FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1" TextColor="{StaticResource UiTextPrimary}" />
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
+                <!-- « En bref » : deux ou trois phrases du serveur, avant les chiffres ; caché sans phrase -->
+                <components:EnBrefView Summary="{Binding Summary}" />
+
                 <components:UiCard Style="{StaticResource UiCard}" Padding="14" IsVisible="{Binding IsReadOnly}">
                     <Label Text="{Binding ReadOnlyText}" Style="{StaticResource UiBody}" FontSize="13" TextColor="#B45309" />
                 </components:UiCard>

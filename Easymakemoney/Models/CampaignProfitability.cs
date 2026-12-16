@@ -30,6 +30,9 @@ namespace Easymakemoney.Models
         public long? netGain { get; set; }
 
         public List<string> caveats { get; set; } = new();
+
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas, en mode « Toutes les boutiques » ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
     }
 
     public sealed class CampaignRef

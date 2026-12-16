@@ -60,6 +60,10 @@ namespace Easymakemoney.ViewModels.Statistiques
         [ObservableProperty]
         private string _comparisonText = string.Empty;
 
+        /// <summary>« En bref » en tête des chiffres (clé « summary » de la réponse) ; null = rien d'affiché.</summary>
+        [ObservableProperty]
+        private PrevSummary? _summary;
+
         [ObservableProperty]
         private IList<StatsChartPoint> _chartPoints = new List<StatsChartPoint>();
 
@@ -242,6 +246,7 @@ namespace Easymakemoney.ViewModels.Statistiques
             _data = data;
             Currency = data.currency;
             ComparisonText = data.ComparisonText;
+            Summary = data.summary;
             CardRows.Clear();
             foreach (var row in StatsCardRow.Pair(data.Cards()))
                 CardRows.Add(row);

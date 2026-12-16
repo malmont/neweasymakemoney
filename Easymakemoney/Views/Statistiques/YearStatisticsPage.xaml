@@ -60,6 +60,9 @@
 
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{DynamicResource ThemePrimary}" HeightRequest="24" />
 
+                <!-- « En bref » : deux ou trois phrases du serveur, avant les chiffres ; caché sans phrase -->
+                <components:EnBrefView Summary="{Binding Data.summary}" />
+
                 <!-- Résultat et rentabilité -->
                 <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasData}">
                     <VerticalStackLayout Spacing="6">

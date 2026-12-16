@@ -17,6 +17,9 @@ namespace Easymakemoney.Models
         public List<TreasuryCategory> byCategory { get; set; } = new();
         public List<TreasuryCaveat> caveats { get; set; } = new();
 
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas, en mode « Toutes les boutiques » ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
+
         /// <summary>Résumé du rapprochement bancaire (lot backend RAP).</summary>
         public ReconciliationSummary? reconciliation { get; set; }
 

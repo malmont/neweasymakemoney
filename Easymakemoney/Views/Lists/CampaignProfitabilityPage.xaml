@@ -52,6 +52,9 @@
                         </Label>
                     </VerticalStackLayout>
 
+                    <!-- « En bref » : deux ou trois phrases du serveur, avant les chiffres ; caché sans phrase -->
+                    <components:EnBrefView Summary="{Binding Summary}" />
+
                     <!-- Pas encore commencée, ou en cours -->
                     <Border IsVisible="{Binding Report.HasStatus}" StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="#FEF3C7" Padding="12,10">
                         <Label Text="{Binding Report.StatusText}" FontFamily="InterSemiBold" FontSize="14" TextColor="#B45309" />

@@ -8,7 +8,7 @@ namespace Easymakemoney.Services
     /// </summary>
     public interface ITeamScheduleService
     {
-        /// <summary>GET feuilles?du=&lt;lundi&gt;&amp;au=&lt;dimanche&gt;.</summary>
+        /// <summary>GET feuilles?du=&lt;lundi&gt;&amp;au=&lt;dimanche&gt;&amp;locale=fr.</summary>
         Task<TeamTimesheets> GetTimesheetsAsync(DateTime monday);
 
         /// <summary>POST feuilles/valider { du, au } → 201 { validated: [...] } ; rend le nombre de feuilles validées.</summary>
@@ -42,6 +42,9 @@ namespace Easymakemoney.Services
     public class TeamScheduleService : ITeamScheduleService
     {
         private const string Base = "site/equipe";
+
+        /// <summary>L'application est en français : phrases « En bref » des feuilles en français.</summary>
+        private const string Locale = "fr";
         private readonly IHttpService _httpService;
 
         public TeamScheduleService(IHttpService httpService)
@@ -54,7 +57,7 @@ namespace Easymakemoney.Services
         private async Task<JToken?> PostAsync(string url, object body) => (await _httpService.PostAsyncWithAuth<TeamJson?>(url, body))?.Root;
 
         public async Task<TeamTimesheets> GetTimesheetsAsync(DateTime monday) =>
-            TeamTimesheets.Read(await GetAsync($"{Base}/feuilles?du={TeamTime.Iso(monday)}&au={TeamTime.Iso(monday.AddDays(6))}"));
+            TeamTimesheets.Read(await GetAsync($"{Base}/feuilles?du={TeamTime.Iso(monday)}&au={TeamTime.Iso(monday.AddDays(6))}&locale={Locale}"));
 
         public async Task<int> ValidateWeekAsync(DateTime monday) =>
             TeamTimesheets.ValidatedCount(await PostAsync($"{Base}/feuilles/valider",

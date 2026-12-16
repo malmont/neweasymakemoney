@@ -216,6 +216,10 @@ namespace Easymakemoney.ViewModels.Lists
         [ObservableProperty]
         private bool _isEmpty;
 
+        /// <summary>« En bref » en tête des feuilles (clé « summary » de la réponse) ; null = rien d'affiché.</summary>
+        [ObservableProperty]
+        private PrevSummary? _summary;
+
         /// <summary>Paramètre de la vignette : un lundi « AAAA-MM-JJ » ; absent ou illisible, la semaine en cours.</summary>
         public void SetWeek(string? week) => Monday = TeamTime.Monday(ParseDay(week) ?? Today());
 
@@ -224,6 +228,7 @@ namespace Easymakemoney.ViewModels.Lists
             if (Monday == default)
                 Monday = TeamTime.Monday(Today());
             var sheets = await Service.GetTimesheetsAsync(Monday);
+            Summary = sheets.Summary;
             Members.Clear();
             foreach (var member in sheets.Members)
                 Members.Add(new TimesheetMemberRow(member, Monday));
@@ -234,6 +239,7 @@ namespace Easymakemoney.ViewModels.Lists
         protected override void ClearContent()
         {
             Members.Clear();
+            Summary = null;
             IsEmpty = false;
             OnPropertyChanged(nameof(CanValidate));
         }

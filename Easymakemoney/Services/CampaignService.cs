@@ -6,6 +6,9 @@ namespace Easymakemoney.Services
     public class CampaignService : ICampaignService
     {
         private const string BaseUrl = "gestion/campagnes";
+
+        /// <summary>L'application est en français : phrases « En bref » de la rentabilité en français.</summary>
+        private const string Locale = "fr";
         private readonly IHttpService _httpService;
 
         public CampaignService(IHttpService httpService)
@@ -31,6 +34,6 @@ namespace Easymakemoney.Services
             await _httpService.DeleAsyncWithAuth<object>($"{BaseUrl}/{id}");
 
         public Task<CampaignProfitability> GetProfitabilityAsync(int id) =>
-            _httpService.GetAsync<CampaignProfitability>($"{BaseUrl}/{id}/rentabilite");
+            _httpService.GetAsync<CampaignProfitability>($"{BaseUrl}/{id}/rentabilite?locale={Locale}");
     }
 }

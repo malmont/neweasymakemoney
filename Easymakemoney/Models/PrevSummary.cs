@@ -100,6 +100,23 @@ namespace Easymakemoney.Models
             ["other"] = "M6 2h12v20l-3-2-3 2-3-2-3 2V2zM9 7h6M9 11h6M9 15h4",
             // Camion
             ["shipping"] = "M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 100-4 2 2 0 000 4zM18 20a2 2 0 100-4 2 2 0 000 4z",
+
+            // Autres écrans (lot E) : quelques icônes simples ; les autres clés gardent l'icône neutre.
+            ["revenue"] = "M3 17l6-6 4 4 8-8M15 7h6v6",
+            ["result"] = "M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
+            ["margin"] = "M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
+            ["gain"] = "M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
+            // Portefeuille
+            ["balance"] = "M3 7h18v13H3zM3 7l3-4h12l3 4M16 14h2",
+            // Courbe qui descend
+            ["low_point"] = "M3 7l6 6 4-4 8 8M15 17h6v-6",
+            // Horloge
+            ["hours"] = "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 3",
+            ["late"] = "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 3",
+            // Pourcentage
+            ["tax"] = "M19 5L5 19M7 9a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z",
+            // Calendrier
+            ["due"] = "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
         };
 
         /// <summary>

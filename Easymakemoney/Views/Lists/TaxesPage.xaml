@@ -32,6 +32,9 @@
                 </Grid>
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
+                <!-- « En bref » : deux ou trois phrases du serveur, avant les chiffres ; caché sans phrase -->
+                <components:EnBrefView Summary="{Binding Board.summary}" />
+
                 <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
                     <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
                 </components:UiCard>

@@ -22,6 +22,9 @@ namespace Easymakemoney.Models
 
         public List<TaxCaveat>? caveats { get; set; }
 
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas, en mode « Toutes les boutiques » ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
+
         /// <summary>Les cartes connues, dans l'ordre du serveur ; un genre inconnu est ignoré.</summary>
         public List<TaxBoardItem> Rows =>
             (items ?? new()).Where(i => i != null && TaxTexts.Kinds.Contains(i.kind)).ToList();

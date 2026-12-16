@@ -387,7 +387,7 @@ public class TeamScreensTests
 
         Assert.Equal(new[]
         {
-            "site/equipe/feuilles?du=2026-12-07&au=2026-12-13",
+            "site/equipe/feuilles?du=2026-12-07&au=2026-12-13&locale=fr",
             "site/equipe/pointages?du=2026-12-08&au=2026-12-08",
             "site/equipe/semaines/courante",
             "site/equipe/semaines/2026-12-14",

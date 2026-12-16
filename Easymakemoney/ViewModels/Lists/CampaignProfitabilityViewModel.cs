@@ -22,6 +22,9 @@ namespace Easymakemoney.ViewModels.Lists
         [ObservableProperty] private bool isLoaded;
         [ObservableProperty] private Campaign? campaign;
         [ObservableProperty] private CampaignProfitabilityReport? report;
+
+        /// <summary>« En bref » en tête des chiffres (clé « summary » de la rentabilité) ; null = rien d'affiché.</summary>
+        [ObservableProperty] private PrevSummary? summary;
         [ObservableProperty] private Microsoft.Maui.Graphics.Color gainColor = Microsoft.Maui.Graphics.Color.FromArgb(CampaignProfitabilityReport.NeutralColor);
 
         public async Task InitAsync(int campaignId)
@@ -58,6 +61,7 @@ namespace Easymakemoney.ViewModels.Lists
                 }
 
                 Report = new CampaignProfitabilityReport(data);
+                Summary = data.summary;
                 GainColor = Microsoft.Maui.Graphics.Color.FromArgb(Report.GainColor);
                 IsLoaded = true;
             }

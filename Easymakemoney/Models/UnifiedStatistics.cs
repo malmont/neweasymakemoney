@@ -20,6 +20,9 @@ namespace Easymakemoney.Models
         public StatsChart? chart { get; set; }
         public List<StatsCaveat> caveats { get; set; } = new();
 
+        /// <summary>« En bref » (clé « summary »), lu en option : null quand le serveur ne le sert pas, en mode « Toutes les boutiques » ou sous une forme inattendue.</summary>
+        public PrevSummary? summary { get; set; }
+
         /// <summary>Volets demandés par sections=… (lot S2) ; absent quand ils ne sont pas demandés.</summary>
         public StatsSections? sections { get; set; }
 
