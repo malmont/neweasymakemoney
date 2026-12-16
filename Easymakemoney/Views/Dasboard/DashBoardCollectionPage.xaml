@@ -148,6 +148,7 @@
                             <components:UiAmountRow Title="{x:Static x1:PeriodResult.RentalsStepTitle}" Value="{Binding PeriodResult.RentalsStepText}" IsVisible="{Binding PeriodResult.HasRentalsStep}" />
                             <Label Text="{x:Static x1:PeriodResult.OtherRevenueNoCostText}" IsVisible="{Binding PeriodResult.HasOtherRevenueNoCost}" Style="{StaticResource UiBody}" FontSize="12" HorizontalOptions="End" />
                             <components:UiAmountRow Title="{x:Static x1:PeriodResult.SaleProjectsStepTitle}" Value="{Binding PeriodResult.SaleProjectsStepText}" IsVisible="{Binding PeriodResult.HasSaleProjectsStep}" />
+                            <components:UiAmountRow Title="{x:Static x1:PeriodResult.AidsStepTitle}" Term="aide-exploitation" Value="{Binding PeriodResult.AidsStepText}" IsVisible="{Binding PeriodResult.HasAidsStep}" />
                             <components:UiAmountRow Title="{Binding PeriodResult.FinalResultTitle}" Term="{Binding PeriodResult.FinalResultTerm}" Value="{Binding PeriodResult.NetAfterChargesText}" IsTotal="True" IsVisible="{Binding PeriodResult.HasFinalResult}" />
                             <Label Text="{Binding PeriodResult.NetAfterChargesRateText}" IsVisible="{Binding PeriodResult.HasNetAfterChargesRate}" Style="{StaticResource UiBody}" FontSize="12" HorizontalOptions="End" />
                             <Label Text="Période close avant les prêts : charges non calculées."

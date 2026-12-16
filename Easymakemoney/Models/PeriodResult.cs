@@ -101,6 +101,16 @@ namespace Easymakemoney.Models
         public bool HasSaleProjectsStep => IncludesOtherRevenue && otherRevenue.SaleProjectsAmount != 0;
         public string SaleProjectsStepText => Plus(otherRevenue.SaleProjectsAmount);
 
+        /// <summary>
+        /// Aides d'exploitation de la période (serveur FIS-2 : charges.operatingAids.total), déjà comptées par le serveur dans
+        /// netAfterCharges : la ligne « + Aides » fait tomber la cascade juste. Absentes ou illisibles = 0, aucune ligne.
+        /// </summary>
+        public long OperatingAidsAmount => charges?.OperatingAidsTotal ?? 0;
+
+        public bool HasAidsStep => result.netAfterCharges.HasValue && OperatingAidsAmount != 0;
+        public string AidsStepText => Plus(OperatingAidsAmount);
+        public const string AidsStepTitle = "Aides";
+
         /// <summary>Mention « sans coût d'amortissement » (code OTHER_REVENUE_NO_COST) sous les locations.</summary>
         public bool HasOtherRevenueNoCost => HasRentalsStep && otherRevenue.HasCaveat("OTHER_REVENUE_NO_COST");
 
@@ -110,7 +120,7 @@ namespace Easymakemoney.Models
         public const string TotalResultTitle = "Résultat total";
 
         /// <summary>Dernière ligne de la cascade : avec les charges des prêts, ou avec les locations et abonnements.</summary>
-        public bool HasFinalResult => HasCharges || IncludesOtherRevenue;
+        public bool HasFinalResult => HasCharges || IncludesOtherRevenue || HasAidsStep;
 
         public string FinalResultTitle => IncludesOtherRevenue ? TotalResultTitle : "Résultat après charges";
         public string FinalResultTerm => IncludesOtherRevenue ? "resultat-total" : "resultat-apres-charges";
@@ -308,6 +318,11 @@ namespace Easymakemoney.Models
 
         /// <summary>Remarques du backend : des objets { code, text } ou de simples codes.</summary>
         public JToken? caveats { get; set; }
+
+        /// <summary>Aides d'exploitation (serveur FIS-2) : { received, pending, repaid, total, aids, estimated } ; lues avec tolérance.</summary>
+        public JToken? operatingAids { get; set; }
+
+        public long? OperatingAidsTotal => operatingAids is JObject aids ? PeriodJson.Cents(aids["total"]) : null;
 
         public List<PeriodFixedCostCaveat> Caveats() => caveats is JArray items
             ? items.Select(item => item.Type == JTokenType.String

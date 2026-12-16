@@ -386,3 +386,101 @@ public class TableauPeriodeTests : IDisposable
         Assert.True(result.HasOtherRevenueAside);
     }
 }
+
+/// <summary>Lot TABLEAU-PERIODE, suite : les aides d'exploitation (charges.operatingAids.total, FIS-2) dans la cascade du résultat.</summary>
+[Collection("SiteCurrency")]
+public class TableauPeriodeAidsTests : IDisposable
+{
+    private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
+
+    public TableauPeriodeAidsTests()
+    {
+        CultureInfo.CurrentCulture = new CultureInfo("fr-FR");
+        SiteCurrency.Reset();
+        SiteCurrency.SetCurrency("EUR");
+    }
+
+    public void Dispose()
+    {
+        CultureInfo.CurrentCulture = _originalCulture;
+        SiteCurrency.Reset();
+    }
+
+    private static string Plain(string text) => text.Replace(' ', ' ').Replace(' ', ' ');
+
+    private static long Cents(string text) =>
+        (text.StartsWith('−') ? -1 : 1) * long.Parse(new string(Plain(text).Where(char.IsDigit).ToArray()));
+
+    [Fact]
+    public void Aids_TheCascadeAddsUpExactlyToTheTotalResult()
+    {
+        var result = JsonConvert.DeserializeObject<PeriodResult>("""
+        {
+          "sales": { "revenue": 692700 },
+          "otherRevenue": { "rentals": 335500, "subscriptions": 3900, "saleProjects": 50000, "total": 389400, "inNetAfterCharges": true },
+          "cogs": { "amount": 378157 },
+          "expenses": { "shipping": 0, "notes": 0 },
+          "result": { "gross": 314543, "net": 314543, "netAfterFixed": 268254, "netAfterCharges": 697654 },
+          "fixedCosts": { "total": 46289, "days": 90, "periodTotal": 270115, "daysCounted": 15.42, "toDate": true },
+          "charges": { "financial": { "interest": 4000, "insurance": 0, "fees": 0, "total": 4000 }, "total": 4000, "net": -40000,
+                       "operatingAids": { "received": 30000, "pending": 14000, "repaid": 0, "total": 44000, "aids": 1, "estimated": true } }
+        }
+        """)!;
+
+        Assert.True(result.HasAidsStep);
+        Assert.Equal("+ 440,00 €", Plain(result.AidsStepText));
+        Assert.Equal("Aides", PeriodResult.AidsStepTitle);
+        Assert.NotNull(Glossaire.Find("aide-exploitation"));
+
+        // Les lignes affichées, de « Résultat avant frais fixes » à « Résultat total ».
+        var steps = new[] { result.NetText, result.FixedCostsText, result.ChargesText, result.RentalsStepText, result.SaleProjectsStepText, result.AidsStepText };
+        Assert.Equal(Cents(result.NetAfterChargesText), steps.Sum(Cents));
+        Assert.Equal(Cents(result.HeadlineText), steps.Sum(Cents));
+        Assert.Equal("6 976,54 €", Plain(result.HeadlineText));
+    }
+
+    [Fact]
+    public void Aids_WithoutOtherRevenue_StillShowTheFinalResult()
+    {
+        var result = JsonConvert.DeserializeObject<PeriodResult>("""
+        { "result": { "gross": 50000, "net": 50000, "netAfterFixed": 20000, "netAfterCharges": 25000 },
+          "fixedCosts": { "total": 30000, "days": 30 },
+          "charges": { "financial": { "total": 0 }, "total": 0, "operatingAids": { "total": 5000 } } }
+        """)!;
+
+        Assert.True(result.HasAidsStep);
+        Assert.True(result.HasFinalResult);
+        Assert.Equal("Résultat après charges", result.FinalResultTitle);
+        Assert.Equal("Résultat après frais fixes", result.HeadlineTitle);
+        Assert.Equal(Cents(result.NetAfterFixedText) + Cents(result.AidsStepText), Cents(result.NetAfterChargesText));
+    }
+
+    [Theory]
+    [InlineData("""{ "financial": { "total": 0 }, "total": 0 }""")]
+    [InlineData("""{ "financial": { "total": 0 }, "total": 0, "operatingAids": null }""")]
+    [InlineData("""{ "financial": { "total": 0 }, "total": 0, "operatingAids": { "total": 0 } }""")]
+    [InlineData("""{ "financial": { "total": 0 }, "total": 0, "operatingAids": { "total": "beaucoup" } }""")]
+    [InlineData("""{ "financial": { "total": 0 }, "total": 0, "operatingAids": [5000] }""")]
+    public void Aids_AbsentZeroOrBroken_NoLine(string charges)
+    {
+        var result = JsonConvert.DeserializeObject<PeriodResult>($$"""
+        { "result": { "gross": 50000, "net": 50000, "netAfterFixed": 20000, "netAfterCharges": 20000 },
+          "fixedCosts": { "total": 30000, "days": 30 }, "charges": {{charges}} }
+        """)!;
+
+        Assert.False(result.HasAidsStep);
+        Assert.False(result.HasFinalResult);
+    }
+
+    [Fact]
+    public void Aids_Repaid_AreSubtracted()
+    {
+        var result = JsonConvert.DeserializeObject<PeriodResult>("""
+        { "result": { "gross": 50000, "net": 50000, "netAfterFixed": 20000, "netAfterCharges": 18000 },
+          "fixedCosts": { "total": 30000, "days": 30 },
+          "charges": { "financial": { "total": 0 }, "total": 0, "operatingAids": { "received": 0, "pending": 0, "repaid": 2000, "total": -2000 } } }
+        """)!;
+
+        Assert.Equal("− 20,00 €", Plain(result.AidsStepText));
+    }
+}
