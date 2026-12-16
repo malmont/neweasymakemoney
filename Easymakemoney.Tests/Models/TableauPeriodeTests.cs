@@ -271,8 +271,8 @@ public class TableauPeriodeTests : IDisposable
         var result = Result(FixedToDate, OtherRevenueIn, "607682");
 
         Assert.True(result.IncludesOtherRevenue);
-        Assert.Equal("Résultat total", result.HeadlineTitle);
-        Assert.Equal("resultat-total", result.HeadlineTerm);
+        Assert.Equal("Résultat après charges", result.HeadlineTitle);
+        Assert.Equal("resultat-apres-charges", result.HeadlineTerm);
         Assert.Equal("6 076,82 €", Plain(result.HeadlineText));
         Assert.False(result.IsHeadlineLoss);
         Assert.True(result.HasRentalsStep);
@@ -281,10 +281,11 @@ public class TableauPeriodeTests : IDisposable
         Assert.Equal("sans coût d'amortissement", PeriodResult.OtherRevenueNoCostText);
         Assert.False(result.HasSaleProjectsStep);
         Assert.True(result.HasFinalResult);
-        Assert.Equal("Résultat total", result.FinalResultTitle);
+        Assert.Equal("Résultat après charges", result.FinalResultTitle);
         Assert.Equal("6 076,82 €", Plain(result.NetAfterChargesText));
         Assert.False(result.HasOtherRevenueAside);
-        Assert.NotNull(Glossaire.Find("resultat-total"));
+        Assert.Null(Glossaire.Find("resultat-total"));
+        Assert.Contains("locations", Glossaire.Find("resultat-apres-charges")!.Definition);
     }
 
     [Fact]
@@ -312,7 +313,7 @@ public class TableauPeriodeTests : IDisposable
         Assert.False(result.HasRentalsStep);
         Assert.True(result.HasSaleProjectsStep);
         Assert.Equal("+ 500,00 €", Plain(result.SaleProjectsStepText));
-        Assert.Equal("Résultat total", result.HeadlineTitle);
+        Assert.Equal("Résultat après charges", result.HeadlineTitle);
     }
 
     [Theory]
@@ -357,7 +358,7 @@ public class TableauPeriodeTests : IDisposable
 
         Assert.True(result.HasCharges);
         Assert.True(result.HasRentalsStep);
-        Assert.Equal("Résultat total", result.FinalResultTitle);
+        Assert.Equal("Résultat après charges", result.FinalResultTitle);
         Assert.Equal("250,00 €", Plain(result.HeadlineText));
         Assert.True(result.HasNetAfterChargesRate);
         Assert.Equal(result.NetAfterChargesRateText, result.HeadlineRateText);
@@ -432,7 +433,7 @@ public class TableauPeriodeAidsTests : IDisposable
         Assert.Equal("Aides", PeriodResult.AidsStepTitle);
         Assert.NotNull(Glossaire.Find("aide-exploitation"));
 
-        // Les lignes affichées, de « Résultat avant frais fixes » à « Résultat total ».
+        // Les lignes affichées, de « Résultat avant frais fixes » à « Résultat après charges ».
         var steps = new[] { result.NetText, result.FixedCostsText, result.ChargesText, result.RentalsStepText, result.SaleProjectsStepText, result.AidsStepText };
         Assert.Equal(Cents(result.NetAfterChargesText), steps.Sum(Cents));
         Assert.Equal(Cents(result.HeadlineText), steps.Sum(Cents));

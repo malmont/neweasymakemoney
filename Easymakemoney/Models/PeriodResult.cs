@@ -117,13 +117,13 @@ namespace Easymakemoney.Models
         public const string OtherRevenueNoCostText = "sans coût d'amortissement";
         public const string RentalsStepTitle = "Locations et abonnements";
         public const string SaleProjectsStepTitle = "Ventes-projets";
-        public const string TotalResultTitle = "Résultat total";
+        public const string ResultAfterChargesTitle = "Résultat après charges";
 
         /// <summary>Dernière ligne de la cascade : avec les charges des prêts, ou avec les locations et abonnements.</summary>
         public bool HasFinalResult => HasCharges || IncludesOtherRevenue || HasAidsStep;
 
-        public string FinalResultTitle => IncludesOtherRevenue ? TotalResultTitle : "Résultat après charges";
-        public string FinalResultTerm => IncludesOtherRevenue ? "resultat-total" : "resultat-apres-charges";
+        public string FinalResultTitle => ResultAfterChargesTitle;
+        public string FinalResultTerm => "resultat-apres-charges";
 
         /// <summary>Ancienne ligne « Autres revenus » en bas : seulement quand ils ne sont pas déjà dans le résultat.</summary>
         public bool HasOtherRevenueAside => HasOtherRevenue && !IncludesOtherRevenue;
@@ -160,9 +160,9 @@ namespace Easymakemoney.Models
 
         public bool HeadlineIsAfterFixed => result.netAfterFixed.HasValue;
 
-        /// <summary>Lot TABLEAU-PERIODE : avec les locations et abonnements comptés, le titre est le résultat total (netAfterCharges).</summary>
-        public string HeadlineTitle => IncludesOtherRevenue ? TotalResultTitle : HeadlineIsAfterFixed ? FigureTexts.ResultAfterFixed : FigureTexts.Result;
-        public string HeadlineTerm => IncludesOtherRevenue ? "resultat-total" : HeadlineIsAfterFixed ? "resultat-apres-frais-fixes" : "resultat";
+        /// <summary>Lot TABLEAU-PERIODE : avec les locations et abonnements comptés, le titre est le résultat après charges (netAfterCharges), comme le web.</summary>
+        public string HeadlineTitle => IncludesOtherRevenue ? ResultAfterChargesTitle : HeadlineIsAfterFixed ? FigureTexts.ResultAfterFixed : FigureTexts.Result;
+        public string HeadlineTerm => IncludesOtherRevenue ? "resultat-apres-charges" : HeadlineIsAfterFixed ? "resultat-apres-frais-fixes" : "resultat";
         private long HeadlineAmount => IncludesOtherRevenue ? result.netAfterCharges!.Value : result.netAfterFixed ?? result.net;
         public string HeadlineText => Money(HeadlineAmount);
         public bool IsHeadlineLoss => HeadlineAmount < 0;
