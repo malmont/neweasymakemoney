@@ -143,6 +143,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<ICampaignService, CampaignService>();
 		builder.Services.AddTransient<IHomeTilesService, HomeTilesService>();
 		builder.Services.AddTransient<IPeriodBudgetService, PeriodBudgetService>();
+		builder.Services.AddTransient<IProductChannelsService, ProductChannelsService>();
 		builder.Services.AddTransient<ITreasuryService, TreasuryService>();
 		builder.Services.AddTransient<ITaxService, TaxService>();
 		builder.Services.AddTransient<IAgencyBrandService, AgencyBrandService>();
@@ -377,6 +378,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<ProductFormModel>();
 		builder.Services.AddTransient<ProductVariantFormModel>();
 		builder.Services.AddTransient<ListNewProductsVariantViewModel>();
+		builder.Services.AddTransient<ProductChannelsViewModel>();
 		builder.Services.AddTransient<BottomSheetPopupListViewViewModel>();
 		builder.Services.AddTransient<ListNewNoteDeFraisViewModel>();
 		builder.Services.AddTransient<NoteDeFraisForModel>();

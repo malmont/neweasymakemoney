@@ -17,11 +17,33 @@
         </ResourceDictionary>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
         <components:AppHeader Title="Variantes" />
         <components:TransferOrderNotice Grid.Row="1" IsVisible="{Binding IsGroupTransfer}" Margin="16,12,16,0" />
 
-        <CollectionView Grid.Row="2" ItemsSource="{Binding ListProductVariants}" SelectionMode="None" Margin="16,8,16,0">
+        <!-- Lot EN-LIGNE-CANAUX : mise en ligne de l'article (web et appli client, caisse), lue et changée dans la fiche du catalogue -->
+        <VerticalStackLayout Grid.Row="2" x:Name="ChannelsSection" x:DataType="list:ProductChannelsViewModel" Margin="16,8,16,0">
+            <Label Text="{Binding NoAccessText}" IsVisible="{Binding NoAccess}" Style="{StaticResource UiBody}" FontSize="13" />
+            <components:UiCard Style="{StaticResource UiCard}" Padding="14,10" IsVisible="{Binding IsLoaded}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Mise en ligne" Style="{StaticResource UiTitle}" FontSize="16" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="En ligne sur le web (et l'appli)" Style="{StaticResource UiBody}" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding IsWeb}" IsEnabled="{Binding CanToggleWeb}" OnColor="{DynamicResource ThemePrimary}"
+                                VerticalOptions="Center" SemanticProperties.Description="En ligne sur le web et dans l'appli" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="En vente en caisse" Style="{StaticResource UiBody}" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding IsPos}" IsEnabled="{Binding CanTogglePos}" OnColor="{DynamicResource ThemePrimary}"
+                                VerticalOptions="Center" SemanticProperties.Description="En vente en caisse" />
+                    </Grid>
+                    <Label Text="{Binding LockText}" IsVisible="{Binding HasLockText}" Style="{StaticResource UiBody}" FontSize="13" />
+                    <ActivityIndicator IsRunning="{Binding IsSending}" IsVisible="{Binding IsSending}" HeightRequest="20" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </components:UiCard>
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding ListProductVariants}" SelectionMode="None" Margin="16,8,16,0">
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="10" VerticalItemSpacing="10" />
             </CollectionView.ItemsLayout>
@@ -51,7 +73,7 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <Border Grid.Row="2" IsVisible="{Binding CanEdit}" WidthRequest="60" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+        <Border Grid.Row="3" IsVisible="{Binding CanEdit}" WidthRequest="60" HeightRequest="60" StrokeThickness="0" StrokeShape="RoundRectangle 18"
                 BackgroundColor="{DynamicResource ThemePrimary}" HorizontalOptions="End" VerticalOptions="End" Margin="16,0,16,28"
                 SemanticProperties.Description="Ajouter une variante">
             <Border.GestureRecognizers>

@@ -5,11 +5,14 @@ namespace Easymakemoney.Views.Lists
     public partial class ListNewProductVariantPage : ContentPage
     {
          private readonly ListNewProductsVariantViewModel _viewModel;
+        private readonly ProductChannelsViewModel _channels;
 
-        public ListNewProductVariantPage(ListNewProductsVariantViewModel viewModel)
+        public ListNewProductVariantPage(ListNewProductsVariantViewModel viewModel, ProductChannelsViewModel channels)
         {
             InitializeComponent(); // Ceci est auto-généré si tout est correct
             BindingContext = _viewModel = viewModel;
+            // Lot EN-LIGNE-CANAUX : la section « Mise en ligne » a son propre modèle
+            ChannelsSection.BindingContext = _channels = channels;
         }
 
          public int ProductId { get; set; }
@@ -22,7 +25,7 @@ namespace Easymakemoney.Views.Lists
             base.OnAppearing();
             _viewModel.ProductId = ProductId;
             _viewModel.IsGroupTransfer = Transfer;
-            await _viewModel.GetlistProductVariantAsync();
+            await Task.WhenAll(_viewModel.GetlistProductVariantAsync(), _channels.LoadAsync(ProductId));
         }
 
 
