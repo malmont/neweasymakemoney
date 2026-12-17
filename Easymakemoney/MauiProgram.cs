@@ -160,6 +160,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<IOrdersToShipService, OrdersToShipService>();
 		builder.Services.AddTransient<IShopReservationService, ShopReservationService>();
 		builder.Services.AddTransient<IPosHealthService, PosHealthService>();
+		builder.Services.AddTransient<IPurchaseHealthService, PurchaseHealthService>();
 		builder.Services.AddTransient<IGroupInvitationService, GroupInvitationService>();
 		builder.Services.AddTransient<ISubscriberMessageService, SubscriberMessageService>();
 		builder.Services.AddTransient<ITeamScheduleService, TeamScheduleService>();
@@ -274,6 +275,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<OrdersToShipPage>();
 		builder.Services.AddTransient<ShopReservationsPage>();
 		builder.Services.AddTransient<PosHealthPage>();
+		builder.Services.AddTransient<PurchaseHealthPage>();
 		builder.Services.AddTransient<GroupInvitationsPage>();
 		builder.Services.AddTransient<SubscriberThreadsPage>();
 		builder.Services.AddTransient<SubscriberThreadPage>();
@@ -361,6 +363,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<OrdersToShipViewModel>();
 		builder.Services.AddTransient<ShopReservationsViewModel>();
 		builder.Services.AddTransient<PosHealthViewModel>();
+		builder.Services.AddTransient<PurchaseHealthViewModel>();
 		builder.Services.AddTransient<GroupInvitationsViewModel>();
 		builder.Services.AddTransient<SubscriberThreadsViewModel>();
 		builder.Services.AddTransient<SubscriberThreadViewModel>();

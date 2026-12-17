@@ -214,6 +214,12 @@ namespace Easymakemoney.ViewModels.Lists
         }
 
         [RelayCommand]
+        private async Task NavigateToPurchaseHealth()
+        {
+            await NavigateAsync(nameof(PurchaseHealthPage));
+        }
+
+        [RelayCommand]
         private async Task NavigateToTreasury()
         {
             await NavigateAsync(nameof(TreasuryPage));

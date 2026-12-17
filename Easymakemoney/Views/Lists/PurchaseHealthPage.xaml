@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:list="clr-namespace:Easymakemoney.ViewModels.Lists"
+             xmlns:models="clr-namespace:Easymakemoney.Models"
+             xmlns:components="clr-namespace:Easymakemoney.Components"
+             x:DataType="list:PurchaseHealthViewModel"
+             x:Class="Easymakemoney.Views.Lists.PurchaseHealthPage"
+             Style="{StaticResource UiPage}"
+             Title="Mes achats">
+
+    <Grid RowDefinitions="Auto,*">
+        <components:AppHeader Title="Mes achats" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,12,16,32" Spacing="12">
+                <!-- Durée -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Border Style="{StaticResource FormField}" StrokeShape="RoundRectangle 12">
+                        <Picker Style="{StaticResource FormPicker}" Title="Durée"
+                                ItemsSource="{Binding Ranges}"
+                                SelectedItem="{Binding SelectedRange}"
+                                ItemDisplayBinding="{Binding Label, x:DataType=list:PurchaseHealthRange}" />
+                    </Border>
+                    <Button Grid.Column="1" Text="Actualiser" Command="{Binding RefreshCommand}" HeightRequest="36" CornerRadius="10" Padding="12,0"
+                            FontFamily="InterSemiBold" FontSize="13" BackgroundColor="Transparent" BorderColor="{StaticResource UiBorder}" BorderWidth="1"
+                            TextColor="{StaticResource UiTextPrimary}" VerticalOptions="Center" />
+                </Grid>
+                <Label Text="{Binding Health.RangeText, FallbackValue=''}" IsVisible="{Binding Health.HasRangeText, FallbackValue=False}"
+                       Style="{StaticResource UiBody}" FontSize="13" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasNotice}">
+                    <Label Text="{Binding Notice}" Style="{StaticResource UiBody}" FontSize="14" />
+                </components:UiCard>
+
+                <!-- 1. L'argent placé dans le stock -->
+                <components:UiCard Style="{StaticResource UiCard}" Padding="16" IsVisible="{Binding HasHealth}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{x:Static models:PurchaseHealth.StockTitle}" Style="{StaticResource UiBody}" FontSize="13" />
+                        <Label Text="{Binding Health.StockValueText, FallbackValue=''}" IsVisible="{Binding Health.HasStockValue, FallbackValue=False}"
+                               FontFamily="InterBold" FontSize="24" TextColor="{StaticResource UiTextPrimary}" />
+                        <Label Text="{Binding Health.UnknownCostText, FallbackValue=''}" IsVisible="{Binding Health.HasUnknownCost, FallbackValue=False}"
+                               Style="{StaticResource UiBody}" FontSize="13" />
+                    </VerticalStackLayout>
+                </components:UiCard>
+
+                <!-- Mises en garde -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Caveats}" Spacing="4" IsVisible="{Binding HasCaveats}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Label Text="{Binding .}" FontSize="12" TextColor="#B45309" FontFamily="InterSemiBold" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- 2. Mes commandes reçues -->
+                <Label Text="{x:Static models:PurchaseHealth.OrdersTitle}" Style="{StaticResource UiTitle}" FontSize="17" IsVisible="{Binding HasHealth}" />
+                <Label Text="{x:Static models:PurchaseHealth.OrdersHelp}" Style="{StaticResource UiBody}" FontSize="13" IsVisible="{Binding HasHealth}" />
+                <Label Text="{x:Static models:PurchaseHealth.NoOrdersText}" Style="{StaticResource UiBody}" FontSize="14"
+                       IsVisible="{Binding Health.HasNoOrders, FallbackValue=False}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Orders}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:PurchaseOrderHealth">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <Label Text="{Binding Title}" FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
+                                        <Border Grid.Column="1" IsVisible="{Binding HasState}" BackgroundColor="{Binding StateBackground}" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 10" Padding="8,2" VerticalOptions="Start">
+                                            <Label Text="{Binding StateText}" FontFamily="InterBold" FontSize="12" TextColor="{Binding StateColor}" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Text="{Binding SupplierText}" IsVisible="{Binding HasSupplier}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding ReceivedText}" IsVisible="{Binding HasReceived}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding InvestedText}" IsVisible="{Binding HasInvested}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                    <Label Text="{Binding SoldText}" IsVisible="{Binding HasSold}" Style="{StaticResource UiBody}" FontSize="14" />
+                                    <Label Text="{Binding RecoveredText}" IsVisible="{Binding HasRecovered}" Style="{StaticResource UiBody}" FontSize="14" />
+                                    <Label Text="{Binding IfAllSoldText}" IsVisible="{Binding HasIfAllSold}" Style="{StaticResource UiBody}" FontSize="14" />
+                                    <Label Text="{Binding SellOutText}" FontFamily="InterSemiBold" FontSize="13" TextColor="{Binding SellOutColor}" />
+                                    <Label Text="{Binding WatchText}" IsVisible="{Binding HasWatch}" Style="{StaticResource UiBody}" FontSize="13" />
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- 3. Les articles qui dorment -->
+                <Label Text="{x:Static models:PurchaseHealth.DormantTitle}" Style="{StaticResource UiTitle}" FontSize="17" IsVisible="{Binding HasHealth}" />
+                <Label Text="{x:Static models:PurchaseHealth.DormantHelp}" Style="{StaticResource UiBody}" FontSize="13" IsVisible="{Binding HasHealth}" />
+                <Label Text="{Binding Health.DormantSummaryText, FallbackValue=''}" IsVisible="{Binding Health.HasDormantSummary, FallbackValue=False}"
+                       FontFamily="InterSemiBold" FontSize="15" TextColor="{StaticResource UiTextPrimary}" />
+                <Label Text="{Binding Health.DormantUnknownCostText, FallbackValue=''}" IsVisible="{Binding Health.HasDormantUnknownCost, FallbackValue=False}"
+                       Style="{StaticResource UiBody}" FontSize="13" />
+                <Label Text="{x:Static models:PurchaseHealth.NoDormantText}" Style="{StaticResource UiBody}" FontSize="14"
+                       IsVisible="{Binding Health.HasNoDormant, FallbackValue=False}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding DormantItems}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:DormantItem">
+                            <components:UiCard Style="{StaticResource UiCard}" Padding="14">
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="{Binding Name}" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource UiTextPrimary}" />
+                                    <Label Text="{Binding StockText}" IsVisible="{Binding HasStock}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding CostText}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding LastSaleText}" Style="{StaticResource UiBody}" FontSize="13" />
+                                    <Label Text="{Binding EntryText}" IsVisible="{Binding HasEntry}" Style="{StaticResource UiBody}" FontSize="13" />
+                                </VerticalStackLayout>
+                            </components:UiCard>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
